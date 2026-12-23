@@ -4,7 +4,7 @@ Screenshots go to /tmp; --screenshots also updates docs/screenshots for the READ
 import json, base64, time, sys, threading, http.server, pathlib, functools
 from playwright.sync_api import sync_playwright
 DECK = sys.argv[1]; SITE = pathlib.Path(__file__).resolve().parents[1]; UID = "u-1"
-DB = {"rows": {}, "files": {}, "down": False}
+DB = {"rows": {}, "files": {}, "down": False, "stale": {}}   # stale: a file that was overwritten keeps coming back in its old form, like a server cache
 def tok():
     n = int(time.time()); b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
     return {"access_token": b({"a": 1}) + "." + b({"iat": n, "sub": UID}) + ".x", "refresh_token": "r", "expires_in": 3600, "user": {"id": UID, "email": "t@t"}}
@@ -26,9 +26,9 @@ class Api(http.server.BaseHTTPRequestHandler):
         if p.startswith("/rest/v1/sync_state"):
             if self.command == "GET": return self.out(200, json.dumps([{"doc": r} for r in DB["rows"].values()]).encode())
             d = json.loads(body); DB["rows"][d["device_id"]] = d["doc"]; return self.out(201)
-        n = p.split("/decks/")[1]
-        if self.command == "POST": DB["files"][n] = body; return self.out(200, b"{}")
-        return self.out(200, DB["files"][n], "text/html") if n in DB["files"] else self.out(400, b'{"statusCode":"404","error":"not_found","message":"Object not found"}')
+        n = p.split("/decks/")[1].split("?")[0]
+        if self.command == "POST": DB["stale"].setdefault(n, DB["files"].get(n, body)); DB["files"][n] = body; return self.out(200, b"{}")
+        return self.out(200, DB["stale"].get(n, DB["files"][n]), "text/html") if n in DB["files"] else self.out(400, b'{"statusCode":"404","error":"not_found","message":"Object not found"}')
     do_GET = do_POST = go
 class Web(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

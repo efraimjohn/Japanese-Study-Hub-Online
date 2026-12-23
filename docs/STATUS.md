@@ -6,6 +6,7 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 | Date | What | Note |
 |---|---|---|
+| 2026-12-23 | Upload fix | Uploading a new hub file seemed to do nothing: the storage kept returning the old copy of an overwritten file. Now each version has its own file name in the storage, the uploading device uses the file directly, and every failure says why |
 | 2026-12-23 | N4 + N3 kanji, study plan | All three decks sync with the same rules, one deck at a time. Import takes every deck in the backup. Owner's own N5 import worked. The hub file is version 2: uploaded once more, other devices fetch it by themselves |
 | 2026-12-23 | Menu restyled | Same font, sizes, tiles, pill and bar as the kanji hub's home; empty hubs in one small "Coming later" box (option B) |
 | 2026-12-23 | New app icon | 日本 (Nihon) on green, replaces 字; also the logo on the menu page |

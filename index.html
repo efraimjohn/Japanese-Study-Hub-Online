@@ -56,7 +56,7 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 <div id="sheet" role="dialog" aria-label="Sync" hidden><h2 id="shT"></h2><p id="shD"></p>
   <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><button class="btn alt" id="shOut">Log out</button><button class="btn alt" id="shClose">Close</button></div>
 <script src="app/config.js"></script>
-<script src="app/merge.js?v=7"></script><!-- ?v = the number in sw.js: a new page must never run with an old saved merge.js -->
+<script src="app/merge.js?v=8"></script><!-- ?v = the number in sw.js: a new page must never run with an old saved merge.js -->
 <script>
 /* FLOW: every change is saved in the browser first (the deck's own localStorage), then sent to the database.
    Offline = browser only; when the internet is back it syncs by itself. Each device writes only its own row. */
@@ -76,7 +76,7 @@ const show = id => { cur = id; ["login", "info", "menu", "deck"].forEach(x => { 
 class ApiErr extends Error { constructor(s, m) { super(m); this.status = s; } }
 async function call(path, o = {}, auth = true, again = true) {
   if (auth && ses.exp - 60 < Date.now() / 1000 + meta.off / 1000) await refresh();
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), o.wait || 30000);
   let r; try { r = await fetch(C.url + path, { method: o.method || "GET", body: o.body, signal: ctl.signal, cache: "no-store", headers: Object.assign({ apikey: C.key }, auth ? { Authorization: "Bearer " + ses.at } : {}, o.headers) }); }
   catch (e) { throw new ApiErr(0, "net"); } finally { clearTimeout(t); }
   if (r.status === 401 && auth && again) { await refresh(); return call(path, o, auth, false); }
@@ -237,14 +237,21 @@ $("imRep").onclick = () => doImport(true); $("imMix").onclick = () => doImport(f
 /* ---------- log in / open / log out ---------- */
 function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); }
 const cache = () => caches.open("n5-deck");
-const path = () => "/storage/v1/object/decks/" + ses.uid + "/kanji-hub-online.html";
+
 function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("retry").onclick = o.retry || null; $("infoOut").hidden = !(o.pick || o.retry); }
 /* the hub file is kept on the device. HUB_FILE = the version this page needs (VERSION in src/make_hub.py). An older file: get the new one;
    not uploaded yet: ask for it; no internet: go on with the old one. */
 const HUB_FILE = "study-hub-file kanji 2";
+/* every version has its own name in the storage: an overwritten file can keep coming back in its old form for a while (server cache) */
+const PATH = "/kanji-hub-online-" + HUB_FILE.split(" ").pop() + ".html", FIRST = "/kanji-hub-online.html";
+const load = async p => (await call("/storage/v1/object/authenticated/decks/" + ses.uid + p, { wait: 180000 })).text();
 async function deckHtml() {
   const c = await cache(), hit = await c.match("deck"), old = hit && await hit.text(); if (old && old.includes(HUB_FILE)) return old;
-  let t; try { t = await (await call("/storage/v1/object/authenticated/decks/" + ses.uid + "/kanji-hub-online.html")).text(); } catch (e) { if (old && !e.status) return old; throw e; }
+  let t = "";
+  try { t = await load(PATH); } catch (e) {
+    if (e.status !== 404 && e.status !== 400) { if (old && !e.status) return old; throw e; }
+    try { t = await load(FIRST + "?t=" + Date.now()); } catch (x) { if (old && !x.status) return old; throw x; }   // uploaded under the first name
+  }
   if (!t.includes(HUB_FILE)) throw new ApiErr(404, "old");
   await c.put("deck", new Response(t)); return t;
 }
@@ -268,11 +275,19 @@ $("form").onsubmit = async e => {
   catch (x) { $("loginMsg").textContent = x.status === 400 ? "Wrong email or password." : x.status ? x.message : navigator.onLine ? "Can't reach the database. Try again in a minute." : "You're offline. Logging in needs internet."; }
   $("go").disabled = false;
 };
+$("pick").onclick = () => { $("file").value = ""; };   // so choosing the same file again counts as a new choice
 $("file").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return; const t = await f.text(); e.target.value = "";
-  if (!t.includes(HUB_FILE)) return info(t.includes('id="src-n5"') ? "That's the offline hub or an older online file. Choose the newest kanji-hub-online.html." : "That isn't the right file. Choose kanji-hub-online.html.", { pick: true });
-  info("Uploading…");
-  try { await call(path(), { method: "POST", headers: { "Content-Type": "text/html", "x-upsert": "true" }, body: t }); await openKanji(true); } catch (x) { info("Upload failed: " + (x.status ? x.message : "no connection"), { pick: true }); }
+  const f = e.target.files[0], again = m => info(m, { pick: true }); if (!f) return;
+  const what = "You chose " + f.name + " (" + (f.size / 1e6).toFixed(1) + " MB). ";
+  info("Reading the file…"); let t;
+  try { t = await f.text(); } catch (x) { return again(what + "The phone couldn't open it. Download it again, then choose the new download."); }
+  if (!t.includes(HUB_FILE)) return again(what + (t.includes('id="src-n5"') ? "That's an older file or the offline hub. The right one is the newest kanji-hub-online.html, about 3.8 MB. If you downloaded it twice, its name may end in (1)." : "That isn't the kanji hub. Choose the newest kanji-hub-online.html, about 3.8 MB."));
+  info("Uploading " + (f.size / 1e6).toFixed(1) + " MB… This can take a minute. Keep this page open.");
+  try { await call("/storage/v1/object/decks/" + ses.uid + PATH, { method: "POST", headers: { "Content-Type": "text/html", "x-upsert": "true" }, body: t, wait: 300000 }); }
+  catch (x) { return again("Upload failed: " + (x.status ? x.message : "the connection was lost or too slow") + ". Try again."); }
+  try { await (await cache()).put("deck", new Response(t)); } catch (x) {}   // this device already has it: no download
+  if (frame) { frame.remove(); frame = null; }
+  openKanji(true);
 };
 async function logout() {
   look(); if (meta.dirty) await sync();
