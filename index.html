@@ -7,15 +7,17 @@
 <title>Japanese Study Hub Online</title>
 <link rel="manifest" href="app/manifest.webmanifest">
 <link rel="icon" href="app/icons/study-hub-192.png"><link rel="apple-touch-icon" href="app/icons/study-hub-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" media="print" onload="this.media='all'"><!-- the kanji hub's font; never holds up the page -->
 <meta name="theme-color" content="#1e2733">
 <!-- PUBLIC SHELL. No deck content and no secret key may ever be put in this repo.
      DESIGN RULES: title bar = title only. Same look as the hub (Train ticket): navy bar, orange line, cream boxes.
-     Main page = menu of the four hubs (Soup picked A, 2026-12-23): plain list, 1 column on a phone, 2 on a tablet; hubs without content are stand-ins that can't be opened. Each hub keeps its own look and opens at #<hub>. Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
+     Main page = menu of the four hubs (Soup picked A, 2026-12-23): font, sizes, tiles, pill and bar copied from the kanji hub's home (B, 2026-12-23; the first version was too big and heavy). Hubs without content sit in one small box, "Coming later", and can't be opened. Tablet: the two groups side by side. Each hub keeps its own look and opens at #<hub>. Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
      (green vs orange is hard for Soup). Tap = bottom sheet. No pop-ups in the middle, no tiny pills.
      Install = one line under the sync line on the menu, and a button on the login page. Only shown while the browser can install it. -->
 <style>
 :root{--navy:#1e2733;--line:#e2711d;--bg:#e8ebee;--card:#fffdf5;--bd:#cfc6a8;--mut:#5d6672}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--navy);font-family:"Source Sans 3","Source Sans Pro",system-ui,sans-serif;font-size:17px}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--navy);font-family:"Zen Kaku Gothic New","Noto Sans CJK JP",sans-serif;font-size:16px;font-weight:600}
 #deck iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
 .scr{min-height:100%}.bar{background:var(--navy);border-bottom:5px solid var(--line);color:#fff;text-align:center;padding:calc(16px + env(safe-area-inset-top)) 16px 14px}.bar h1{font-size:1.3rem;margin:0}
 .wrap{max-width:480px;margin:0 auto;padding:22px 16px}.box{background:var(--card);border:1px solid var(--bd);border-top:5px solid var(--line);border-radius:6px;padding:18px 16px}
@@ -23,21 +25,23 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 .btn{display:block;width:100%;min-height:50px;padding:12px;margin-top:10px;font:inherit;font-weight:700;border-radius:6px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;text-align:center}.btn.alt{background:var(--card);color:var(--navy)}.btn:disabled{opacity:.55}
 .msg{margin:12px 0 0;font-weight:600;min-height:1.3em}p{line-height:1.45;margin:0 0 12px}
 #shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}#sheet,.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-radius:16px 16px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}#sheet h2,.sheet h2{margin:0 0 8px;font-size:1.25rem}
-#menu{max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 30px}
-.mh{display:flex;align-items:center;gap:12px;height:50px}.mh h1{flex:1;margin:0;font-size:1.45rem}.ib{width:44px;height:44px;margin-right:-8px;display:grid;place-items:center;border:0;background:none;color:inherit;cursor:pointer}
-.ln{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 2px 0;border:0;background:none;font:inherit;font-size:.95rem;color:var(--mut);text-align:left;cursor:pointer}.ln b{color:var(--navy)}
-.lbl{font-weight:700;margin:14px 2px 8px}.hubs{display:grid;gap:12px}@media(min-width:700px){.hubs{grid-template-columns:1fr 1fr}}
-.hub{display:block;width:100%;min-height:82px;padding:16px;font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 1px 3px #0001}button.hub{cursor:pointer}
-.hub.soon{background:none;border-style:dashed;border-color:#a9afb6;box-shadow:none}.hub .r{display:flex;align-items:center;gap:14px}.hub .t{display:block;font-weight:700;font-size:1.2rem}.hub .s{display:block;color:var(--mut);font-size:.95rem}.hub .due{margin-left:auto;font-weight:700;white-space:nowrap}
-.hub .p{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:.95rem;font-weight:700}.hub .p span{flex:1;height:7px;border-radius:4px;background:#dfe3e6;overflow:hidden}.hub .p u{display:block;height:100%;background:var(--navy)}
-.lg{flex:none;display:grid;place-items:center;width:50px;height:50px;font-size:27px;font-weight:900;color:#fff;border-radius:5px;transform:rotate(-4deg)}.lg.kanji{border-radius:50%;transform:none;background:#1b8a4c}.lg.vocab{background:#26241f}.lg.grammar,.lg.reading{background:#c0392b}
+#menu{max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 16px 30px}@media(min-width:700px){#menu{max-width:860px}#hubs{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+.mh{display:flex;align-items:center;gap:10px;height:60px}.mh img{width:32px;height:32px}.mh h1{flex:1;margin:0;font-size:18px;font-weight:800;line-height:1.2}.ib{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:inherit;cursor:pointer}.ib svg{width:22px;height:22px}
+.ln{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 2px;border:0;background:none;font:inherit;font-size:15px;color:var(--mut);text-align:left;cursor:pointer}.ln b{color:var(--navy)}
+.lbl{font-size:15px;font-weight:800;margin:10px 2px 8px}.hub{display:block;width:100%;font:inherit;color:inherit;text-align:left}.r{display:flex;align-items:center;gap:12px}
+.tl{background:#fffdf4;border:1px solid #c9c2a8;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.08);padding:14px 16px;margin-bottom:12px}button.hub{cursor:pointer}
+.hub .t{display:block;font-size:18.4px;font-weight:800;line-height:1.4}.hub .s{display:block;font-size:14px;color:#66707c;line-height:1.4}.hub .c{font-size:20.8px;color:#6b7682;margin-left:2px}
+.due{margin-left:auto;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;color:#1b8a4c;background:#e7f3ea}.due.on{color:#fff;background:#1b8a4c}
+.p{display:flex;align-items:center;gap:10px;margin-top:12px}.p span{width:67px;font-size:13.1px;font-weight:800;color:#66707c}.p u{flex:1;height:5px;border-radius:9px;background:#dfe3e6;overflow:hidden}.p i{display:block;height:100%;background:repeating-linear-gradient(90deg,#1b8a4c 0 10px,transparent 10px 13px)}.p b{width:45px;text-align:right;font-size:14px;font-weight:800;color:#1b8a4c}
+.lg{flex:none;display:grid;place-items:center;width:48px;height:48px;font-size:25px;font-weight:800;color:#fff;border-radius:5px;transform:rotate(-4deg)}.lg.kanji{border-radius:50%;transform:none;background:#1b8a4c}.lg.vocab{background:#26241f}.lg.grammar,.lg.reading{background:#c0392b}
+.few{padding:4px 16px}.few .hub{padding:10px 0}.few .hub+.hub{border-top:1px dashed #c9c2a8}.few .lg{width:34px;height:34px;font-size:18px;border-radius:4px}.few .t{font-size:16px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div id="deck" hidden></div>
 <main id="menu" hidden><div class="mh"><img src="app/icons/study-hub-192.png" width="36" height="36" alt=""><h1>Study Hub</h1><button class="ib" id="gear" aria-label="Settings"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
-  <button class="ln" id="mSync"></button><button class="ln" id="mInst" hidden></button><div class="lbl">Hubs</div><div class="hubs" id="hubs"></div></main>
+  <button class="ln" id="mSync"></button><button class="ln" id="mInst" hidden></button><div id="hubs"></div></main>
 <div id="login" class="scr" hidden><div class="bar"><h1>Study Hub</h1></div><div class="wrap"><form class="box" id="form">
   <label>Email<input id="email" type="email" autocomplete="username" required></label>
   <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
@@ -174,8 +178,10 @@ function kanjiNow() {           // same rules as the hub page: today's queue; be
   return { due: Math.min(q.size, c >= 5 && c <= 150 ? c : 30), pct: Math.round(100 * Object.values(j("tags_v1") || {}).filter(x => x === "known").length / 103) };
 }
 function menu() {
-  const n = kanjiNow(), h = HUBS.map(([k, c, name, lv]) => { const top = `<span class="r"><span class="lg ${k}" aria-hidden="true">${c}</span><span><span class="t">${name}</span><span class="s">${lv || "Coming later"}</span></span>`;
-    return lv ? `<button class="hub" data-hub="${k}">${top}<span class="due">${n.due ? n.due + " due" : "All clear"}</span><span aria-hidden="true">›</span></span><span class="p"><span><u style="width:${n.pct}%"></u></span>${n.pct}%</span></button>` : `<div class="hub soon">${top}</span></div>`; }).join("");
+  const n = kanjiNow(), logo = (k, c) => `<span class="lg ${k}" aria-hidden="true">${c}</span>`;
+  const on = HUBS.filter(x => x[3]).map(([k, c, name, lv]) => `<button class="hub tl" data-hub="${k}"><span class="r">${logo(k, c)}<span><span class="t">${name}</span><span class="s">${lv}</span></span><span class="due${n.due ? " on" : ""}">${n.due ? n.due + " due" : "All clear"}</span><span class="c" aria-hidden="true">›</span></span><span class="p"><span>Known</span><u><i style="width:${n.pct}%"></i></u><b>${n.pct}%</b></span></button>`).join("");
+  const later = HUBS.filter(x => !x[3]).map(([k, c, name]) => `<div class="hub soon"><span class="r">${logo(k, c)}<span class="t">${name}</span></span></div>`).join("");
+  const h = `<section><div class="lbl">Hubs</div>${on}</section>` + (later ? `<section><div class="lbl">Coming later</div><div class="tl few">${later}</div></section>` : "");
   if ($("hubs").dataset.h !== h) { $("hubs").dataset.h = h; $("hubs").innerHTML = h; }
 }
 $("hubs").onclick = e => { if (e.target.closest("[data-hub]")) openKanji(); };

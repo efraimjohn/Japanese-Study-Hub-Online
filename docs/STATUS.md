@@ -6,6 +6,7 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 | Date | What | Note |
 |---|---|---|
+| 2026-12-23 | Menu restyled | Same font, sizes, tiles, pill and bar as the kanji hub's home; empty hubs in one small "Coming later" box (option B) |
 | 2026-12-23 | New app icon | 日本 (Nihon) on green, replaces 字; also the logo on the menu page |
 | 2026-12-23 | Menu page | "Study Hub" with the four hubs (option A). Only kanji opens (`#kanji`); vocab, grammar and reading are stand-ins ("Coming later"). Back arrow from the kanji hub to the menu |
 | 2026-12-23 | Import | A backup of the offline kanji hub (or of this site) can be imported from the hub's settings or the sync sheet: replace everything or combine. Before, the Import button did nothing |
