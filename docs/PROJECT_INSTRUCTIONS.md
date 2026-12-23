@@ -20,3 +20,4 @@ Read this at the start of every chat. When a decision or rule changes, update th
 - More decks or hubs only with the owner's go-ahead.
 - App logo: white 字 on green, `app/icons/` (owner's pick, 2026-12-23). App name "Study Hub". "Install app" shows only while the browser can install it.
 - Import: always ask "replace" or "combine", show how many cards are known in the backup and here. Replace counts for all devices. The offline study plan's card limits are not imported.
+- Menu page (owner's pick A, 2026-12-23): plain list like the hub home pages. One tile per hub: its own logo, name, levels, what is due on the right, progress bar with %. One column on the phone, two on a tablet. Title "Study Hub", gear, sync line.

@@ -15,7 +15,7 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 ## To do
 
 - Owner: use N5 online for about a week (offline days, both devices), then decide on more decks. Agreed idea: one hub at a time, the offline repo stays the main source.
-- Menu page for all four hubs (kanji, vocab, grammar, reading): options A/B/C shown 2026-12-23, waiting for the owner's pick. Plan: one repo, one Supabase project, one address per hub (`/kanji`, `/vocab`, …), each hub keeps its own look.
+- Menu page for all four hubs (kanji, vocab, grammar, reading): option A picked (2026-12-23), not built yet; build it when the second hub goes online. Plan: one repo, one Supabase project, one address per hub (`/kanji`, `/vocab`, …), each hub keeps its own look.
 
 ## Known limits
 
