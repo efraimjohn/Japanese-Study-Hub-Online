@@ -1,4 +1,4 @@
-/* N5 kanji sync: the merge. Pure functions, no DOM, no network.
+/* Kanji sync (N5, N4, N3 + the study plan): the merge. Pure functions, no DOM, no network.
    RULES (Soup, 2026-12-23)
    - state = every saved item with its own time: u[key] = [value (null = removed), t changed, r real review].
      Stars, last review day and review date of a card are ONE item, "card|<index>".
@@ -9,10 +9,17 @@
    - A saved key that is missing on a device is NOT a deletion. An empty device never wipes anything.
    - Import: "replace" starts a new epoch (e). A state with an older epoch loses as a whole, so every device takes the backup.
      "combine" merges the backup like one more device: the newer real review of each card wins.
-   - The deck's own keys, ids and data format never change. Card ids are "n5-<index + 1>". */
+   - The deck's own keys, ids and data format never change. A card's place in the deck never changes; N4_IDS below is that order.
+   - The same rules run once per deck. Saved state: N5 at the top level (as in the first version), the rest under x: { n4, n3, hub }.
+     A state without x comes from the first version and just knows nothing about them.
+   - Study plan (hub): the plan itself newest wins; its history and waiting log per day. Daily shares stay on the device and are recalculated.
+   - A deck that goes from no known cards to some (login, import) builds today's queue again. */
 (function (root) {
-  const P = "n5kanji_", N = 103;
-  const KEYS = ["tags_v1", "srs_sched_v1", "srs_reviewed_v1", "srs_history_v1", "srs_queue_v1", "srs_batches_v1", "lapse_v1", "mdrop_v1", "goal_v1", "rep_v1", "missed_v1", "insclr_v1", "insmix_v1", "wstreak_v1", "drill_v1", "quizhist_v1", "activity_v1", "mhist_v1", "srs_cap_v1", "srs_daily_v1"].map(k => P + k).concat("study_days_v1");
+  const N4_IDS = [2,3,5,69,101,105,170,173,177,179,23,27,48,67,96,97,110,112,145,147,28,38,46,54,58,84,92,108,39,77,93,128,139,154,171,115,160,165,169,175,24,35,56,131,137,143,150,153,164,172,174,18,125,133,135,136,140,163,40,71,103,120,134,142,144,156,158,167,168,176,178,6,8,12,20,36,41,42,64,72,80,45,75,83,116,138,162,4,21,73,86,89,94,95,123,151,19,43,53,114,130,141,155,1,9,13,82,107,113,57,65,66,81,98,102,157,161,16,26,49,90,91,100,106,119,148,166,50,88,109,118,132,180,55,104,117,121,124,127,15,32,33,52,76,111,129,146,152,159,44,68,78,126,149,11,17,22,25,47,51,61,0,7,10,29,37,79,30,31,34,59,60,62,63,87,122,14,70,74,85,99,182];
+  const count = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  function Deck(P, IDS, shared) {
+  const N = IDS.length;
+  const KEYS = ["tags_v1", "srs_sched_v1", "srs_reviewed_v1", "srs_history_v1", "srs_queue_v1", "srs_batches_v1", "lapse_v1", "mdrop_v1", "goal_v1", "rep_v1", "missed_v1", "insclr_v1", "insmix_v1", "wstreak_v1", "drill_v1", "quizhist_v1", "activity_v1", "mhist_v1", "srs_cap_v1", "srs_daily_v1"].map(k => P + k).concat(shared ? "study_days_v1" : []);
   const canon = v => v && typeof v === "object" ? (Array.isArray(v) ? "[" + v.map(canon).join() + "]" : "{" + Object.keys(v).sort().map(k => k + ":" + canon(v[k])).join() + "}") : JSON.stringify(v === undefined ? null : v);
   const eq = (a, b) => canon(a) === canon(b);
   const empty = () => ({ v: 1, u: {}, h: [], md: {}, runs: [], best: {}, act: {} });
@@ -70,7 +77,7 @@
     const okTags = d.tags && !(had > 5 && has < had / 2);
     for (let i = 0; i < N; i++) {
       const k = "card|" + i, o = old(k) || { g: null, r: null, s: null };
-      const n = { g: okTags ? d.tags["n5-" + (i + 1)] || null : o.g, r: d.rev && okTags ? d.rev[i] || o.r : o.r, s: d.sched && okTags ? d.sched[i] || null : o.s };
+      const n = { g: okTags ? d.tags[IDS[i]] || null : o.g, r: d.rev && okTags ? d.rev[i] || o.r : o.r, s: d.sched && okTags ? d.sched[i] || null : o.s };
       if (eq(n, o) && !newTs[i]) continue;
       const act = n.g !== o.g || n.r !== o.r || !!newTs[i] || (!!n.s && !!o.s && ((n.s.s | 0) !== (o.s.s | 0) || !!n.s.lp !== !!o.s.lp));
       const at = newTs[i] ? Math.min(now, newTs[i] + (off || 0)) : first ? (n.r ? Date.parse(n.r + "T00:00:00Z") : 1) : now;
@@ -94,7 +101,7 @@
       live(S, pre + "|" + date).forEach(x => { if (!m[x[0]]) put(pre + "|" + date + "|" + x[0], null); }); };
     if (d.goal) daily("gi", d.goal.date, d.goal.ids);
     if (d.rep) daily("rep", d.rep.d, d.rep.ids);
-    [["goal", d.goal && d.goal.target], ["cap", d.cap], ["daily", d.daily], ["days", d.days]].forEach(x => { if (x[1] != null && !eq(x[1], old("val|" + x[0]))) put("val|" + x[0], x[1]); });
+    [["goal", d.goal && d.goal.target], ["cap", d.cap], ["daily", d.daily], ["days", shared ? d.days : null]].forEach(x => { if (x[1] != null && !eq(x[1], old("val|" + x[0]))) put("val|" + x[0], x[1]); });
     const lg = logs(S, { h: d.hist || [], md: d.mdrop || {}, runs: (d.qh && d.qh.runs) || [], best: (d.qh && d.qh.best) || {}, act: d.act || {} });
     ["h", "md", "runs", "best", "act"].forEach(k => { if (!eq(lg[k], S[k])) ch = true; });
     return { S: Object.assign(out, lg), ch, real };
@@ -104,7 +111,7 @@
   function write(S, L, prev, today) {
     const d = read(L), out = {}, set = (k, v) => { out[P + k] = JSON.stringify(v); };
     const cards = live(S, "card"), tags = {}, sched = {}, rev = {};
-    cards.forEach(([i, c]) => { if (c.g) tags["n5-" + (+i + 1)] = c.g; if (c.r) rev[i] = c.r; if (c.s && c.g === "known") sched[i] = c.s; });
+    cards.forEach(([i, c]) => { if (c.g) tags[IDS[+i]] = c.g; if (c.r) rev[i] = c.r; if (c.s && c.g === "known") sched[i] = c.s; });
     if (cards.length) { set("tags_v1", tags); set("srs_sched_v1", sched); set("srs_reviewed_v1", rev); }
     if (S.h.length) set("srs_history_v1", S.h);
     const obj = (k, pre, cur) => { const o = {}; live(S, pre).forEach(x => { o[x[0]] = x[1]; }); if (cur || Object.keys(o).length) set(k, o); };
@@ -126,10 +133,12 @@
     Object.keys(S.act).forEach(x => { act[x] = { r: Math.max(S.act[x].r, seen[x] ? seen[x].size : 0), s: S.act[x].s }; }); if (Object.keys(act).length) set("activity_v1", act);
     if (val("cap") != null) out[P + "srs_cap_v1"] = val("cap");
     if (val("daily") != null) out[P + "srs_daily_v1"] = val("daily");
-    if (val("days") != null) out.study_days_v1 = val("days");
+    if (shared && val("days") != null) out.study_days_v1 = val("days");
     /* today's queue: a card reviewed (or un-starred) on the other device leaves it */
     const gone = new Set(cards.filter(([i, c]) => { const a = S.u["card|" + i], b = prev.u["card|" + i]; return c.g !== "known" || (a[2] > (b ? b[2] : 0) && (!c.s || c.s.d > today)); }).map(x => +x[0]));
     if (d.batches) { const b = d.batches.map(x => Object.assign({}, x, { items: x.items.filter(i => !gone.has(+i)) })).filter(x => x.items.length); set("srs_batches_v1", b); set("srs_queue_v1", [].concat(...b.map(x => x.items))); }
+    /* first known cards on this device today: let the deck build today's queue again */
+    const kn = X => live(X, "card").filter(x => x[1].g === "known").length; if (kn(S) && !kn(prev)) out[P + "srs_day_v1"] = null;
     return out;
   }
   /* drop day items nobody needs any more */
@@ -139,14 +148,63 @@
     Object.keys(S.act).forEach(d => { if (d >= cutA) act[d] = S.act[d]; });
     return Object.assign({}, S, { u, act });
   }
-  /* Backup file → state. made = when it was exported (ms). A study plan's own card limits are left out: no plan online. */
+  const known = S => live(S, "card").filter(x => x[1].g === "known").length;
+  return { P, KEYS, diff, merge, write, tidy, live, known, eq, empty };
+  }
+
+  const DECKS = { n5: Deck("n5kanji_", count(103, i => "n5-" + (i + 1)), true), n4: Deck("n4kanji_", N4_IDS.map(n => "k-" + n)), n3: Deck("n3kanji_", count(344, i => "n3-" + (i + 1))) };
+  const { eq, empty, live } = DECKS.n5, H = "kanjihub_", HK = { plan: H + "plan_v1", hi: H + "plan_hist_v1", wa: H + "plan_wait_v1" };
+  const json = t => { try { return JSON.parse(t); } catch (e) { return null; } };
+  /* the study plan, same shape as a deck */
+  const Hub = { KEYS: Object.values(HK), merge: DECKS.n5.merge, tidy: S => S,
+    diff(S, L, now, dev, first) {
+      const u = Object.assign({}, S.u), t = first ? 1 : now; let ch = false;
+      const put = (k, v) => { if (!u[k] || !eq(u[k][0], v)) { u[k] = [v, t, 0]; ch = true; } }, p = json(L[HK.plan]);
+      if (p && p.start) put("plan|v", p);
+      ["hi", "wa"].forEach(k => { const m = json(L[HK[k]]) || {}; Object.keys(m).forEach(d => put(k + "|" + d, m[d])); });
+      return { S: Object.assign({}, S, { u }), ch, real: [] };
+    },
+    write(S) {
+      const out = {}, map = k => { const o = {}; live(S, k).sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(x => { o[x[0]] = x[1]; }); return o; };
+      if (S.u["plan|v"]) out[HK.plan] = JSON.stringify(S.u["plan|v"][0]);
+      ["hi", "wa"].forEach(k => { const o = map(k); if (Object.keys(o).length) out[HK[k]] = JSON.stringify(o); });
+      return out;
+    } };
+  const PARTS = Object.assign({}, DECKS, { hub: Hub }), NAMES = Object.keys(PARTS);
+  const part = (S, k) => k === "n5" ? S : (S.x && S.x[k]) || empty();
+  const join = f => { const o = Object.assign({}, f("n5")); o.x = {}; NAMES.slice(1).forEach(k => { o.x[k] = f(k); }); return o; };
+  const bare = S => { const o = Object.assign({}, S); delete o.x; return o; };
+  const KEYS = [].concat(...NAMES.map(k => PARTS[k].KEYS));
+
+  function diffAll(S, L, now, dev, first, off) {
+    let ch = false; const real = [];
+    const out = join(k => { const s = bare(part(S, k)), d = PARTS[k].diff(s, L, now, dev, k === "n5" ? first : !Object.keys(s.u).length, off); ch = ch || d.ch; d.real.forEach(i => real.push(k + ":" + i)); return d.S; });
+    return { S: out, ch, real };
+  }
+  const mergeAll = (A, B) => join(k => PARTS[k].merge(bare(part(A, k)), bare(part(B, k))));
+  const tidyAll = (S, t) => join(k => PARTS[k].tidy(part(S, k), t));
+  /* → { key: text, or null = remove }. A part with a new epoch (replaced by a backup) starts clean. again = parts whose queue is built again. */
+  function writeAll(S, L, prev, today, again) {
+    const out = {};
+    NAMES.forEach(k => { const D = PARTS[k], a = part(S, k), b = part(prev, k), reset = (a.e || 0) !== (b.e || 0); let l = L;
+      if (reset) { l = Object.assign({}, L); D.KEYS.forEach(x => { l[x] = null; out[x] = null; }); }
+      Object.assign(out, D.write(a, l, b, today)); if (D.P && (reset || (again || []).includes(k))) out[D.P + "srs_day_v1"] = null; });
+    if (Object.keys(DECKS).some(k => out[DECKS[k].P + "srs_day_v1"] === null)) out[H + "plan_day_v1"] = null;   // shares are worked out again
+    return out;
+  }
+  const knownAll = S => { const o = {}; Object.keys(DECKS).forEach(k => { o[k] = DECKS[k].known(part(S, k)); }); return o; };
+
+  /* Backup file → { S, parts }: parts = the decks that have progress in it (+ the plan). made = when it was exported (ms).
+     Everything gets old times (2: just above a fresh device's defaults), so newer changes win; reviews keep their real time. */
   function fromBackup(data, made) {
     const L = {}; KEYS.forEach(k => { L[k] = typeof data[k] === "string" ? data[k] : null; });
-    if (data.kanjihub_plan_v1) L[P + "srs_cap_v1"] = L[P + "srs_daily_v1"] = null;
-    const S = diff(empty(), L, made, "backup", true, 0).S;
-    Object.keys(S.u).forEach(k => { if (k.startsWith("ln|")) S.u[k] = [S.u[k][0], made, 0]; });
-    return S;
+    const S = diffAll(empty(), L, made, "backup", true, 0).S;
+    NAMES.forEach(k => { const u = part(S, k).u; Object.keys(u).forEach(x => { u[x] = [u[x][0], x.startsWith("ln|") ? made : 2, u[x][2]]; }); });
+    const parts = Object.keys(DECKS).filter(k => live(part(S, k), "card").length); if (parts.length && part(S, "hub").u["plan|v"]) parts.push("hub");
+    return { S, parts };
   }
-  const known = S => live(S, "card").filter(x => x[1].g === "known").length;
-  root.N5Merge = { fromBackup, known, KEYS, empty, diff, merge, write, tidy, eq };
+  /* replace: the parts in the backup start a new epoch, the others stay as they are. combine: merge under the current epoch. */
+  const bring = (S, pack, replace, now) => join(k => { const cur = bare(part(S, k)); if (!pack.parts.includes(k)) return cur; const b = bare(part(pack.S, k));
+    return replace ? Object.assign({}, b, { e: now }) : PARTS[k].merge(cur, Object.assign({}, b, cur.e ? { e: cur.e } : {})); });
+  root.N5Merge = { KEYS, DECKS, empty, eq, diff: diffAll, merge: mergeAll, write: writeAll, tidy: tidyAll, known: knownAll, fromBackup, bring, part };
 })(typeof window !== "undefined" ? window : globalThis);

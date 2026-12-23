@@ -32,7 +32,7 @@ A phone-first Japanese study hubs as a website: log in, study, and your progress
 
 | Hub | Decks online | Status |
 |---|---|---|
-| Kanji | N5 (103 kanji) | Live, being tested |
+| Kanji | N5 (103), N4 (182), N3 (344) + study plan | Live |
 | Vocabulary | none yet | Stand-in tile |
 | Grammar | none yet | Stand-in tile |
 | Reading | none yet | Stand-in tile |

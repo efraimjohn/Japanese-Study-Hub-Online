@@ -9,7 +9,7 @@ Read this at the start of every chat. When a decision or rule changes, update th
 - This repo is public: only the page around the hubs. Hub files, decks and progress stay in private Supabase storage. Only the project URL and the publishable key may be here.
 - Separate from the offline `Japanese-Study-Hubs` repo: none of this project's files, data or notes go there.
 - Offline first: every change saves in the browser first, then syncs by itself when online. "Sync now" is there too.
-- Main page = the menu. The kanji hub has only the online decks (N5 for now) and no study plan: it is about N3.
+- Main page = the menu. The kanji hub has all decks (N5, N4, N3) and the study plan, same as offline.
 - Sync status = one line at the top of the menu, each hub's page and the deck home, icon + word, never colour alone.
 - Merging: item by item, newest wins; a real review or star beats a date the deck moved by itself; logs keep both devices' entries. Details in the comment at the top of `app/merge.js`.
 - After new data arrives the hub reloads, only on the main page or a deck's home, never in the middle of a review.
@@ -19,5 +19,7 @@ Read this at the start of every chat. When a decision or rule changes, update th
 - Follow the offline repo's structure, README pattern and look.
 - More decks or hubs only with the owner's go-ahead.
 - App logo: white 日本 (Nihon) on the hub green, `app/icons/`, flat like the hubs' own logos (2026-12-23; the red sun, navy and hanko versions were turned down as not our design). App name "Study Hub". "Install app" shows only while the browser can install it.
-- Import: always ask "replace" or "combine", show how many cards are known in the backup and here. Replace counts for all devices. The offline study plan's card limits are not imported.
+- Import: always ask "combine" or "replace" and show the known cards per deck, in the backup and here. Replace only touches decks that are in the backup and counts for all devices. The study plan comes along; its daily shares are worked out again.
+- Card order: review dates are saved by place in the deck. When a deck in the offline hub gets or loses cards, update `app/merge.js` (ids, count) before making a new hub file; `src/make_hub.py` stops if they differ.
+- New hub file for all devices: raise VERSION in `src/make_hub.py` and HUB_FILE in `index.html`.
 - Menu page (owner's picks, 2026-12-23): copies the kanji hub's home exactly (font Zen Kaku Gothic New, 18px title, 18.4px names, cream tiles, green pill and dashed bar). Online hubs get a full tile; empty ones sit in one small "Coming later" box. Compare any new page side by side with the kanji home before showing it.

@@ -46,8 +46,8 @@ with sync_playwright() as p:
         c = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, service_workers="allow"); g = c.new_page()
         g.on("pageerror", lambda e: errs.append(str(e))); g.goto("http://localhost:8801/"); g.wait_for_selector("#form", state="visible"); return c, g
     def login(g, pw="right"): g.fill("#email", "t@t.co"); g.fill("#pw", pw); g.click("#go")
-    inner = lambda g: g.frame_locator("#deck iframe").frame_locator("#deckLayer iframe")
-    fr = lambda g: [f for f in g.frames if f.parent_frame and f.parent_frame != g.main_frame][-1]
+    inner = lambda g: g.frame_locator("#deck iframe").frame_locator("#deckLayer iframe.show")
+    fr = lambda g: [f for f in g.frames if f.parent_frame and f.parent_frame != g.main_frame and f.evaluate("typeof DECK!=='undefined'&&DECK[0].id") == "n5-1"][-1]
     hub = lambda g: g.frame_locator("#deck iframe")
     def ready(g, shot=None):
         g.wait_for_function("!document.getElementById('menu').hidden || !document.getElementById('deck').hidden"); g.wait_for_timeout(300)
@@ -66,7 +66,9 @@ with sync_playwright() as p:
     ph.screenshot(path="/tmp/login.png")
     login(ph, "wrong"); ph.wait_for_function("document.getElementById('loginMsg').textContent"); ok("wrong password: " + ph.inner_text("#loginMsg"), True)
     login(ph); ph.wait_for_selector("#menu", state="visible"); ok("menu: 4 hubs, only kanji opens", ph.locator(".hub").count() == 4 and ph.locator("button.hub").count() == 1)
-    ph.click("[data-hub=kanji]"); ph.wait_for_selector("#pick", state="visible"); ph.set_input_files("#file", DECK); hub(ph).locator(".tile.n5").click(); inner(ph).locator("#syncLine").wait_for(); ph.wait_for_timeout(500); ok("deck uploaded once and opened", len(DB["files"]) == 1)
+    ph.click("[data-hub=kanji]"); ph.wait_for_selector("#pick", state="visible")
+    old = open(DECK).read().replace("study-hub-file kanji 2", ""); open("/tmp/old.html", "w").write(old); ph.set_input_files("#file", "/tmp/old.html"); ph.wait_for_timeout(500); ok("older hub file refused: " + ph.inner_text("#infoTxt")[:45], not DB["files"])
+    ph.set_input_files("#file", DECK); hub(ph).locator(".tile.n5").click(); inner(ph).locator("#syncLine").wait_for(); ph.wait_for_timeout(500); ok("deck uploaded once and opened", len(DB["files"]) == 1)
     fr(ph).evaluate("()=>{for(let i=0;i<20;i++){tagState[i]='known';saveTags();logTagChange(i,'new','known','study')} for(let i=0;i<20;i++)srsReviewed[i]=srsAddDays(srsTodayStr(),-1); saveSrs()}"); ph.wait_for_timeout(5500)   # starred yesterday: the deck logs one entry per card per day
     ok("phone: " + text(ph).replace("\n", " "), "Synced" in text(ph)); ph.screenshot(path="/tmp/phone.png")
     login(tb); ready(tb); ok("tablet: deck + 20 stars arrive at login", len(ls(tb, "n5kanji_tags_v1")) == 20)
@@ -81,7 +83,7 @@ with sync_playwright() as p:
     print("    phone says:", text(ph).replace("\n", " ")); ph.screenshot(path="/tmp/offline.png")
     # the tablet is in the middle of a screen when the data arrives
     fr(tb).evaluate("openStudy('all',null)"); C1.set_offline(False); ph.wait_for_timeout(5000); C2.set_offline(False); tb.wait_for_timeout(5000)
-    ok("main page: one tile, no study plan", hub(tb).locator(".tile").count() == 1 and not hub(tb).locator("#spWrap *").count())
+    ok("kanji page: 3 decks + study plan", hub(tb).locator("#hub .tile.n5, #hub .tile.n4, #hub .tile.n3").count() == 3 and hub(tb).locator("#spWrap *").count() > 0)
     ok("not reloaded in the middle of studying", fr(tb).evaluate("document.getElementById('studyScreen').classList.contains('active')"))
     fr(tb).evaluate("goHome()"); tb.wait_for_timeout(6000); ph.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); ph.wait_for_timeout(6000)
     h1, h2 = [[x for x in ls(g, "n5kanji_srs_history_v1") if x["src"] == "review"] for g in (ph, tb)]
@@ -101,7 +103,8 @@ with sync_playwright() as p:
     import datetime
     dd = lambda n: (datetime.date.today() + datetime.timedelta(n)).isoformat()
     json.dump({"app": "kanji-hub", "v": 1, "exported": dd(-1) + "T10:00:00Z", "data": {"n5kanji_tags_v1": json.dumps({f"n5-{i+1}": "known" for i in range(60)}), "n5kanji_srs_sched_v1": json.dumps({i: {"s": 5, "d": dd(9)} for i in range(60)}),
-        "n5kanji_srs_reviewed_v1": json.dumps({i: dd(-6) for i in range(60)}), "n4kanji_tags_v1": "{}", "kanjihub_plan_v1": "{}", "n5kanji_srs_cap_v1": "5"}}, open("/tmp/backup.json", "w"))
+        "n5kanji_srs_reviewed_v1": json.dumps({i: dd(-6) for i in range(60)}), **{P + k: json.dumps(v) for P, c in (("n4kanji", [f"k-{x}" for x in (2, 3, 5, 69)]), ("n3kanji", [f"n3-{i+1}" for i in range(30)])) for k, v in (("_tags_v1", {x: "known" for x in c}), ("_srs_sched_v1", {i: {"s": 3, "d": dd(-1)} for i in range(len(c))}), ("_srs_reviewed_v1", {i: dd(-17) for i in range(len(c))}))},
+        "kanjihub_plan_v1": json.dumps({"start": dd(-9), "k0": 5, "on": True, "exam": "2027-12-05", "finish": "2027-04-30", "budget": None})}}, open("/tmp/backup.json", "w"))
     def bring(btn, shot=None):
         hub(ph).locator(".kh-gear").click(); ph.wait_for_timeout(300)
         with ph.expect_file_chooser() as fc: hub(ph).locator("#khSetImport").click()
@@ -110,11 +113,18 @@ with sync_playwright() as p:
         ph.click(btn); ph.wait_for_timeout(5500); tb.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); tb.wait_for_timeout(3500)
     keep13 = ls(ph, "n5kanji_srs_sched_v1")["13"]; bring("#imMix", "/tmp/import.png")
     sp, st = ls(ph, "n5kanji_srs_sched_v1"), ls(tb, "n5kanji_srs_sched_v1")
-    ok("import from the hub's settings, combined: on both devices", len(ls(tb, "n5kanji_tags_v1")) == 60 and sp == st and st["30"]["s"] == 5 and sp["13"] == keep13 and "n4kanji_tags_v1" not in str(ph.evaluate("Object.keys(localStorage)")))
+    ok("import from the hub's settings, combined: on both devices", len(ls(tb, "n5kanji_tags_v1")) == 60 and sp == st and st["30"]["s"] == 5 and sp["13"] == keep13 and all(len(ls(g, "n4kanji_tags_v1")) == 4 and len(ls(g, "n3kanji_tags_v1")) == 30 and ls(g, "kanjihub_plan_v1")["finish"] == "2027-04-30" for g in (ph, tb)))
+    due = hub(ph).locator(".tile.n3").inner_text(); ok("due cards show the same day: " + due.replace("\n", " ")[:60], "due" in due)
+    if hub(tb).locator("#deckLayer.show").count(): inner(tb).locator(".b-nav .b-ib").first.click(); tb.wait_for_timeout(700)
+    hub(tb).locator(".tile.n4").click(); inner(tb).locator("#syncLine").wait_for(); tb.wait_for_timeout(1500)
+    f4 = [f for f in tb.frames if f.parent_frame and f.parent_frame != tb.main_frame and f.evaluate("typeof DECK!=='undefined'&&DECK[0].id") == "k-2"][-1]
+    f4.evaluate("()=>{srsReschedule(1,true);markReviewed(1)}"); tb.wait_for_timeout(5500); ph.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); ph.wait_for_timeout(3000)
+    ok("N4 review on the tablet reaches the phone, right card", ls(ph, "n4kanji_srs_sched_v1")["1"]["s"] == 4 and ls(ph, "n4kanji_srs_sched_v1")["0"]["s"] == 3)
+    tb.go_back(); tb.wait_for_timeout(700); hub(tb).locator(".tile.n5").click(); tb.wait_for_timeout(1500)
     bring("#imRep"); sp, st = ls(ph, "n5kanji_srs_sched_v1"), ls(tb, "n5kanji_srs_sched_v1")
     ok("import, replaced: both devices equal the backup", len(ls(tb, "n5kanji_tags_v1")) == 60 and sp == st and sp["13"]["s"] == 5 and "60 / 103" in hub(ph).locator(".tile.n5").inner_text())
     json.dump({"x": 1}, open("/tmp/bad.json", "w")); ph.set_input_files("#impFile", "/tmp/bad.json"); ph.wait_for_selector("#imp", state="visible"); ok("wrong file: " + ph.inner_text("#imT"), not ph.is_visible("#imRep")); ph.click("#imNo")
-    ph.wait_for_timeout(3500); hub(ph).locator("#toMenu").click(); ph.wait_for_timeout(1200); ok("back arrow: hub to menu, 58% known", ph.is_visible("#menu") and "58%" in ph.inner_text("[data-hub=kanji]") and not ph.evaluate("location.hash"))
+    ph.wait_for_timeout(3500); hub(ph).locator("#toMenu").click(); ph.wait_for_timeout(1200); ok("back arrow: hub to menu, 15% known", ph.is_visible("#menu") and "15%" in ph.inner_text("[data-hub=kanji]") and not ph.evaluate("location.hash"))
     ready(ph); ph.go_back(); ph.wait_for_timeout(500); a1 = ph.is_visible("#deck iframe"); ph.go_back(); ph.wait_for_timeout(500); ok("phone back button: deck, hub, menu", a1 and ph.is_visible("#menu"))
     ph.goto("about:blank"); ph.goto("http://localhost:8801/#kanji"); hub(ph).locator(".tile.n5").wait_for(); ok("own address: #kanji opens the hub", ph.is_visible("#deck iframe")); ph.go_back(); ph.wait_for_timeout(400); ok("...and back goes to the menu", ph.is_visible("#menu"))
     tb.goto("http://localhost:8801/"); tb.wait_for_selector("#menu", state="visible"); tb.wait_for_timeout(800); tb.screenshot(path="/tmp/menu-tablet.png"); ready(tb)

@@ -6,7 +6,7 @@ How to change the site without losing anything. This is for me and for the AIs t
 
 1. **Pull first.** Every change starts from the latest `main`. Pushing to `main` updates the live site.
 2. **Mock UI changes first.** Show 2–4 options at real phone/tablet size and wait for a pick.
-3. **Edit** `index.html`, `sw.js` or `app/`. Changed which files the site needs? Update the list in `sw.js` and raise its version.
+3. **Edit** `index.html`, `sw.js` or `app/`. Changed which files the site needs? Update the list in `sw.js`. With every change raise its version, and the `?v=` of `merge.js` in `sw.js` and `index.html` with it.
 4. **Check:**
 
    ```bash
