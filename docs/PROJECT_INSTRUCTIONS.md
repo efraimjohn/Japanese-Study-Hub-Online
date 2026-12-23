@@ -9,8 +9,8 @@ Read this at the start of every chat. When a decision or rule changes, update th
 - This repo is public: only the page around the hubs. Hub files, decks and progress stay in private Supabase storage. Only the project URL and the publishable key may be here.
 - Separate from the offline `Japanese-Study-Hubs` repo: none of this project's files, data or notes go there.
 - Offline first: every change saves in the browser first, then syncs by itself when online. "Sync now" is there too.
-- Main page = the kanji hub's main page with only the online decks (N5 for now). No study plan there: it is about N3.
-- Sync status = one line at the top of the main page and the deck home, icon + word, never colour alone.
+- Main page = the menu. The kanji hub has only the online decks (N5 for now) and no study plan: it is about N3. Hubs without content are dashed stand-in tiles that can't be opened.
+- Sync status = one line at the top of the menu, each hub's page and the deck home, icon + word, never colour alone.
 - Merging: item by item, newest wins; a real review or star beats a date the deck moved by itself; logs keep both devices' entries. Details in the comment at the top of `app/merge.js`.
 - After new data arrives the hub reloads, only on the main page or a deck's home, never in the middle of a review.
 - One database row per device; a device writes only its own.

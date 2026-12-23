@@ -10,9 +10,9 @@
 <meta name="theme-color" content="#1e2733">
 <!-- PUBLIC SHELL. No deck content and no secret key may ever be put in this repo.
      DESIGN RULES: title bar = title only. Same look as the hub (Train ticket): navy bar, orange line, cream boxes.
-     Main page = the hub page with only the N5 tile (Soup, 2026-12-23). Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
+     Main page = menu of the four hubs (Soup picked A, 2026-12-23): plain list, 1 column on a phone, 2 on a tablet; hubs without content are stand-ins that can't be opened. Each hub keeps its own look and opens at #<hub>. Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
      (green vs orange is hard for Soup). Tap = bottom sheet. No pop-ups in the middle, no tiny pills.
-     Install = one line under the sync line on the main page, and a button on the login page. Only shown while the browser can install it. -->
+     Install = one line under the sync line on the menu, and a button on the login page. Only shown while the browser can install it. -->
 <style>
 :root{--navy:#1e2733;--line:#e2711d;--bg:#e8ebee;--card:#fffdf5;--bd:#cfc6a8;--mut:#5d6672}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--navy);font-family:"Source Sans 3","Source Sans Pro",system-ui,sans-serif;font-size:17px}
@@ -23,16 +23,26 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 .btn{display:block;width:100%;min-height:50px;padding:12px;margin-top:10px;font:inherit;font-weight:700;border-radius:6px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;text-align:center}.btn.alt{background:var(--card);color:var(--navy)}.btn:disabled{opacity:.55}
 .msg{margin:12px 0 0;font-weight:600;min-height:1.3em}p{line-height:1.45;margin:0 0 12px}
 #shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}#sheet,.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-radius:16px 16px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}#sheet h2,.sheet h2{margin:0 0 8px;font-size:1.25rem}
+#menu{max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 30px}
+.mh{display:flex;align-items:center;gap:12px;height:50px}.mh h1{flex:1;margin:0;font-size:1.45rem}.ib{width:44px;height:44px;margin-right:-8px;display:grid;place-items:center;border:0;background:none;color:inherit;cursor:pointer}
+.ln{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 2px 0;border:0;background:none;font:inherit;font-size:.95rem;color:var(--mut);text-align:left;cursor:pointer}.ln b{color:var(--navy)}
+.lbl{font-weight:700;margin:14px 2px 8px}.hubs{display:grid;gap:12px}@media(min-width:700px){.hubs{grid-template-columns:1fr 1fr}}
+.hub{display:block;width:100%;min-height:82px;padding:16px;font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 1px 3px #0001}button.hub{cursor:pointer}
+.hub.soon{background:none;border-style:dashed;border-color:#a9afb6;box-shadow:none}.hub .r{display:flex;align-items:center;gap:14px}.hub .t{display:block;font-weight:700;font-size:1.2rem}.hub .s{display:block;color:var(--mut);font-size:.95rem}.hub .due{margin-left:auto;font-weight:700;white-space:nowrap}
+.hub .p{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:.95rem;font-weight:700}.hub .p span{flex:1;height:7px;border-radius:4px;background:#dfe3e6;overflow:hidden}.hub .p u{display:block;height:100%;background:var(--navy)}
+.lg{flex:none;display:grid;place-items:center;width:50px;height:50px;font-size:27px;font-weight:900;color:#fff;border-radius:5px;transform:rotate(-4deg)}.lg.kanji{border-radius:50%;transform:none;background:#1b8a4c}.lg.vocab{background:#26241f}.lg.grammar,.lg.reading{background:#c0392b}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="deck"></div>
-<div id="login" class="scr" hidden><div class="bar"><h1>Kanji</h1></div><div class="wrap"><form class="box" id="form">
+<div id="deck" hidden></div>
+<main id="menu" hidden><div class="mh"><img src="app/icons/icon-192.png" width="36" height="36" alt=""><h1>Study Hub</h1><button class="ib" id="gear" aria-label="Settings"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+  <button class="ln" id="mSync"></button><button class="ln" id="mInst" hidden></button><div class="lbl">Hubs</div><div class="hubs" id="hubs"></div></main>
+<div id="login" class="scr" hidden><div class="bar"><h1>Study Hub</h1></div><div class="wrap"><form class="box" id="form">
   <label>Email<input id="email" type="email" autocomplete="username" required></label>
   <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
   <button class="btn" id="go">Log in</button><div class="msg" id="loginMsg" role="alert"></div></form><button class="btn alt" id="inst" hidden>Install app</button></div></div>
-<div id="info" class="scr" hidden><div class="bar"><h1>Kanji</h1></div><div class="wrap"><div class="box"><p id="infoTxt"></p>
+<div id="info" class="scr" hidden><div class="bar"><h1>Study Hub</h1></div><div class="wrap"><div class="box"><p id="infoTxt"></p>
   <label class="btn" id="pick" hidden>Choose the deck file<input type="file" id="file" accept=".html,text/html" hidden></label>
   <button class="btn" id="retry" hidden>Try again</button><button class="btn alt" id="infoOut" hidden>Log out</button></div></div></div>
 <div id="shade" hidden></div>
@@ -55,7 +65,8 @@ const day = () => { const d = new Date(); return d.getFullYear() + "-" + String(
 let ses = get(K.ses), S = get(K.st), meta = Object.assign({ cards: [], dirty: false, at: 0, off: 0 }, get(K.meta, {}));
 let dev = localStorage.getItem(K.dev); if (!dev) { dev = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(K.dev, dev); }
 let frame = null, others = null, busy = null, err = "", seq = 0, raw = "", timer = 0, leaving = false;
-const show = id => ["login", "info"].forEach(x => { $(x).hidden = x !== id; });
+let cur = "";                   // what is on screen: login, info, menu or deck (= a hub)
+const show = id => { cur = id; ["login", "info", "menu", "deck"].forEach(x => { $(x).hidden = x !== id; }); if (id === "menu") { menu(); scrollTo(0, 0); } };
 
 /* ---------- Supabase over plain fetch (no library) ---------- */
 class ApiErr extends Error { constructor(s, m) { super(m); this.status = s; } }
@@ -95,9 +106,9 @@ const hubDoc = () => frame.contentDocument;
 const deckDoc = () => { const f = hubDoc().querySelector("#deckLayer iframe"); return f && f.contentDocument; };
 const deckOpen = () => hubDoc().getElementById("deckLayer").classList.contains("show");
 function atHome() {             // only the main page or the deck's home screen, nothing open on top of it
-  if (!frame) return true;
+  if (!$("sheet").hidden || !$("imp").hidden) return false;
+  if (!frame || cur !== "deck") return true;
   try { const w = innerWidth / 2, at = (d, ok) => [.35, .6, .9].every(y => ok(d.elementFromPoint(w, innerHeight * y)));
-    if (!$("sheet").hidden || !$("imp").hidden) return false;
     if (!deckOpen()) { const d = hubDoc(), h = d.getElementById("hub"); return at(d, e => !e || e === d.body || e === d.documentElement || e.id === "khArt" || h.contains(e)); }
     const d = deckDoc(), h = d.getElementById("homeScreen"); return h.classList.contains("active") && at(d, e => e && h.contains(e)); } catch (e) { return false; }
 }
@@ -109,8 +120,10 @@ function apply() {              // the deck keeps its data in memory, so new dat
   if (reset) Object.keys(L).forEach(k => { localStorage.removeItem(k); L[k] = null; });
   const W = M.write(T, L, prev, day()), ch = Object.keys(W).filter(k => { try { return !M.eq(JSON.parse(W[k]), JSON.parse(L[k])); } catch (e) { return W[k] !== L[k]; } });
   S = T; ch.forEach(k => localStorage.setItem(k, W[k])); put(K.st, S); raw = "";
-  if ((ch.length || reset) && frame) openHub(frame.srcdoc, deckOpen());
+  if (ch.length || reset) fresh();
 }
+/* the hub on screen reloads where it was; behind the menu it is dropped and opens fresh next time */
+function fresh() { if (frame && cur === "deck") openHub(frame.srcdoc, deckOpen()); else if (frame) { frame.remove(); frame = null; } line(); }
 async function pull() {
   const rows = await (await call("/rest/v1/sync_state?select=doc")).json();
   others = rows.map(r => r.doc).filter(d => d && d.v === 1); apply();
@@ -145,10 +158,42 @@ function line() {
   const into = (d, place) => { if (!d || !d.body) return; let b = d.getElementById("syncLine");
     if (!b) { b = d.createElement("button"); b.id = "syncLine"; b.type = "button"; b.style.cssText = "display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:0 0 4px;padding:4px 2px 0;border:0;background:none;font:inherit;font-size:.95rem;color:#5d6672;text-align:left;cursor:pointer"; b.onclick = () => sheet(true); if (!place(d, b)) return; }
     if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } };
-  try { into(hubDoc(), (d, b) => { const x = d.querySelector("#hub .hub-head"); if (x) x.after(b); return x; });
-    const d0 = hubDoc(); let il = d0.getElementById("installLine");
-    if (il && !installer) il.remove(); else if (!il && installer && d0.getElementById("syncLine")) { il = d0.getElementById("syncLine").cloneNode(false); il.id = "installLine"; delete il.dataset.h; il.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 19.5h14"/></svg><span><b style="color:#1e2733">Install app</b> · own icon, full screen</span><span style="margin-left:auto;padding-right:4px" aria-hidden="true">›</span>`; il.onclick = install; d0.getElementById("syncLine").after(il); }
+  if (cur === "menu") { if ($("mSync").dataset.h !== h) { $("mSync").dataset.h = h; $("mSync").innerHTML = h; } $("mInst").hidden = !installer; menu(); return; }
+  if (!frame) return;
+  try { into(hubDoc(), (d, b) => { const x = d.querySelector("#hub .hub-head"); if (!x) return x; x.after(b);
+      const k = d.createElement("button"); k.id = "toMenu"; k.type = "button"; k.setAttribute("aria-label", "All hubs"); k.style.cssText = "width:44px;height:44px;margin:0 -6px 0 -12px;display:grid;place-items:center;border:0;background:none;color:inherit;cursor:pointer;flex:none"; k.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>'; k.onclick = toMenu; x.prepend(k); return x; });
     into(deckDoc(), (d, b) => { const x = d.querySelector("#homeScreen .b-mid"); if (x) x.prepend(b); return x; }); } catch (e) {}
+}
+
+/* ---------- menu of the hubs ---------- */
+const HUBS = [["kanji", "字", "Kanji", "N5"], ["vocab", "語", "Vocabulary"], ["grammar", "文", "Grammar"], ["reading", "読", "Reading"]];   // no level = stand-in
+function kanjiNow() {           // same rules as the hub page: today's queue; before the deck ran today also cards newly due (not on a rest day); at most the daily max
+  const j = k => get("n5kanji_" + k, null), t = day(), q = new Set((j("srs_queue_v1") || []).map(Number)), sch = j("srs_sched_v1") || {};
+  const wk = localStorage.getItem("study_days_v1") || "", rest = /^[01]{7}$/.test(wk) && wk.includes("1") && wk[(new Date().getDay() + 6) % 7] === "0", c = parseInt(localStorage.getItem("n5kanji_srs_cap_v1"), 10);
+  if (localStorage.getItem("n5kanji_srs_day_v1") !== t && !rest) Object.keys(sch).forEach(i => { if (sch[i] && sch[i].d && sch[i].d <= t) q.add(+i); });
+  return { due: Math.min(q.size, c >= 5 && c <= 150 ? c : 30), pct: Math.round(100 * Object.values(j("tags_v1") || {}).filter(x => x === "known").length / 103) };
+}
+function menu() {
+  const n = kanjiNow(), h = HUBS.map(([k, c, name, lv]) => { const top = `<span class="r"><span class="lg ${k}" aria-hidden="true">${c}</span><span><span class="t">${name}</span><span class="s">${lv || "Coming later"}</span></span>`;
+    return lv ? `<button class="hub" data-hub="${k}">${top}<span class="due">${n.due ? n.due + " due" : "All clear"}</span><span aria-hidden="true">›</span></span><span class="p"><span><u style="width:${n.pct}%"></u></span>${n.pct}%</span></button>` : `<div class="hub soon">${top}</span></div>`; }).join("");
+  if ($("hubs").dataset.h !== h) { $("hubs").dataset.h = h; $("hubs").innerHTML = h; }
+}
+$("hubs").onclick = e => { if (e.target.closest("[data-hub]")) openKanji(); };
+$("gear").onclick = $("mSync").onclick = () => sheet(true);
+/* history: menu = no state, hub = {hub}, deck = {deck} (set by the hub page), so the phone's back button walks deck → hub → menu */
+function toMenu() { if (history.state && history.state.hub) history.back(); else { history.replaceState(null, "", location.pathname); show("menu"); line(); } }
+addEventListener("popstate", () => { if (!ses || !S || leaving) return; if (!history.state) { $("imp").hidden = true; sheet(false); show("menu"); line(); } else if (cur !== "deck") openKanji(true); });
+async function openKanji(there) {
+  if (!there) history.pushState({ hub: "kanji" }, "", "#kanji");
+  if (frame) { show("deck"); line(); return; }
+  info("Loading the kanji hub…"); let html;
+  try { html = await deckHtml(); } catch (e) {
+    if (!history.state) return;
+    if (e.message === "login") { ses = null; localStorage.removeItem(K.ses); show("login"); return; }
+    if (e.status === 404 || (e.status === 400 && /not.?found/i.test(e.message))) return info("The kanji hub isn't in the database yet. Choose the file kanji-hub-online.html once; your other devices get it by themselves.", { pick: true });
+    return info(e.status ? "The database said: " + e.message : "Can't reach the database. Opening a hub for the first time on a device needs internet.", { retry: () => openKanji(true) });
+  }
+  if (history.state && !frame) { show("deck"); openHub(html); }
 }
 function sheet(on) { $("sheet").hidden = $("shade").hidden = !on; if (on) line(); else apply(); }
 $("shade").onclick = $("shClose").onclick = () => { $("imp").hidden = true; sheet(false); };
@@ -179,16 +224,16 @@ function doImport(replace) {
   if (replace) Object.keys(L).forEach(k => { localStorage.removeItem(k); L[k] = null; });
   const W = M.write(T, L, prev, day()); Object.keys(W).forEach(k => localStorage.setItem(k, W[k]));
   S = T; put(K.st, S); raw = ""; others = null; seq++; meta.dirty = true; put(K.meta, meta);
-  $("imp").hidden = $("shade").hidden = true; openHub(frame.srcdoc, deckOpen()); sync();
+  $("imp").hidden = $("shade").hidden = true; fresh(); sync();
 }
 $("shImp").onclick = pickImport; $("impFile").onchange = e => readImport(e.target.files[0]);
 $("imRep").onclick = () => doImport(true); $("imMix").onclick = () => doImport(false); $("imNo").onclick = () => { pack = null; $("imp").hidden = $("shade").hidden = true; };
 
 /* ---------- log in / open / log out ---------- */
-function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; if (inDeck) frame.contentWindow.openDeck("n5"); line(); setTimeout(line, 600); }; $("deck").append(frame); }
+function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck("n5"); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); }
 const cache = () => caches.open("n5-deck");
 const path = () => "/storage/v1/object/decks/" + ses.uid + "/kanji-hub-online.html";
-function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("infoOut").hidden = !(o.pick || o.retry); }
+function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("retry").onclick = o.retry || null; $("infoOut").hidden = !(o.pick || o.retry); }
 async function deckHtml() {
   const c = await cache(), hit = await c.match("deck"); if (hit) return hit.text();
   const t = await (await call("/storage/v1/object/authenticated/decks/" + ses.uid + "/kanji-hub-online.html")).text();
@@ -196,18 +241,17 @@ async function deckHtml() {
 }
 async function start() {
   if (!ses) { show("login"); return; }
-  if (!frame) info("Loading your deck…");
-  let html;
-  try { html = await deckHtml();
-    if (!S) { S = M.empty(); try { await pull(); put(K.st, S); } catch (e) { S = null; throw e; } }   // a new device gets the saved progress BEFORE the deck opens
-  } catch (e) {
-    if (e.message === "login") { ses = null; localStorage.removeItem(K.ses); show("login"); return; }
-    if (e.status === 404 || (e.status === 400 && /not.?found/i.test(e.message))) return info("Logged in. Your deck isn't in the database yet. Choose the file kanji-hub-online.html once; your other devices get it by themselves.", { pick: true });
-    return info(e.status ? "The database said: " + e.message : "Can't reach the database. The first visit on a device needs internet.", { retry: true });
+  if (!S) {                     // a new device gets the saved progress BEFORE anything opens
+    info("Loading your progress…"); S = M.empty();
+    try { await pull(); put(K.st, S); } catch (e) { S = null;
+      if (e.message === "login") { ses = null; localStorage.removeItem(K.ses); show("login"); return; }
+      return info(e.status ? "The database said: " + e.message : "Can't reach the database. The first visit on a device needs internet.", { retry: start }); }
   }
   if (localStorage.getItem("kanjihub_look_v1") === null) localStorage.setItem("kanjihub_look_v1", "ekiben");
   localStorage.setItem("n5kanji_mastery_mig_v1", localStorage.getItem("n5kanji_mastery_mig_v1") || "0");   // old one-time fix, not needed for a new site
-  show(""); openHub(html); sync();
+  const go = location.hash === "#kanji";   // a refresh stays in the hub; #kanji typed or saved as a link gets the menu behind it
+  if (go && history.state) openKanji(true); else { history.replaceState(null, "", location.pathname); if (go) openKanji(); else { show("menu"); line(); } }
+  sync(); deckHtml().catch(() => {});   // fetch the hub now, so it also opens offline later
 }
 $("form").onsubmit = async e => {
   e.preventDefault(); $("go").disabled = true; $("loginMsg").textContent = "";
@@ -219,7 +263,7 @@ $("file").onchange = async e => {
   const f = e.target.files[0]; if (!f) return; const t = await f.text(); e.target.value = "";
   if (!t.includes("n5kanji_tags_v1") || !t.includes('id="src-n5"') || t.includes("n4kanji_tags_v1")) return info("That isn't the right file. Choose kanji-hub-online.html.", { pick: true });
   info("Uploading…");
-  try { await call(path(), { method: "POST", headers: { "Content-Type": "text/html", "x-upsert": "true" }, body: t }); await start(); } catch (x) { info("Upload failed: " + (x.status ? x.message : "no connection"), { pick: true }); }
+  try { await call(path(), { method: "POST", headers: { "Content-Type": "text/html", "x-upsert": "true" }, body: t }); await openKanji(true); } catch (x) { info("Upload failed: " + (x.status ? x.message : "no connection"), { pick: true }); }
 };
 async function logout() {
   look(); if (meta.dirty) await sync();
@@ -227,26 +271,27 @@ async function logout() {
   leaving = true; try { if (navigator.onLine) await call("/auth/v1/logout?scope=local", { method: "POST" }); } catch (e) {}
   if (frame) frame.remove(); await caches.delete("n5-deck");
   Object.keys(localStorage).filter(k => k.startsWith("n5kanji_") || k === "study_days_v1" || k === "sync_before_import" || [K.ses, K.st, K.meta].includes(k)).forEach(k => localStorage.removeItem(k));
-  location.reload();
+  history.replaceState(null, "", location.pathname); location.reload();
 }
-$("shOut").onclick = $("infoOut").onclick = logout; $("retry").onclick = start;
+$("shOut").onclick = $("infoOut").onclick = logout;
 
 /* ---------- install as an app (Android Chrome fires this when it can) ---------- */
 let installer = null;
 async function install() { if (!installer) return; const e = installer; installer = null; $("inst").hidden = true; line(); e.prompt(); }
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; $("inst").hidden = false; line(); });
 addEventListener("appinstalled", () => { installer = null; $("inst").hidden = true; line(); });
-$("inst").onclick = install;
+$("inst").onclick = $("mInst").onclick = install;
+$("mInst").innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 19.5h14"/></svg><span><b>Install app</b> · own icon, full screen</span><span style="margin-left:auto;padding-right:4px" aria-hidden="true">›</span>';
 
 /* ---------- when to sync: open, back to the front, online again, a few seconds after a change ---------- */
-setInterval(() => { if (!frame) return; look(); apply(); line(); }, 1000);
+setInterval(() => { if (!S || !ses || leaving) return; look(); apply(); line(); }, 1000);
 addEventListener("online", sync); addEventListener("offline", line);
-document.addEventListener("visibilitychange", () => { if (frame) { look(); if (!document.hidden || meta.dirty) sync(); } });
+document.addEventListener("visibilitychange", () => { if (S && ses && !leaving) { look(); if (!document.hidden || meta.dirty) sync(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 const run = () => { if (!C || /YOUR-/.test(C.url + C.key)) return info("Setup: put the project URL and the publishable key in app/config.js."); start(); };
 /* one window at a time (the app and a browser tab share the same saved data): the newest one takes over, the older one stops */
 if (navigator.locks) navigator.locks.request("n5-sync-tab", { steal: true }, () => { run(); return new Promise(() => {}); })
-  .catch(() => { leaving = true; clearTimeout(timer); if (frame) frame.remove(); frame = null; sheet(false); info("The study hub is open in another window. Your progress is saved.", { retry: true }); $("retry").textContent = "Use it here"; $("retry").onclick = () => location.reload(); $("infoOut").hidden = true; });
+  .catch(() => { leaving = true; clearTimeout(timer); if (frame) frame.remove(); frame = null; sheet(false); info("The study hub is open in another window. Your progress is saved.", { retry: () => location.reload() }); $("retry").textContent = "Use it here"; $("infoOut").hidden = true; });
 else run();
 })();
 </script>

@@ -13,6 +13,7 @@ My phone-first Japanese study hubs as a website: log in, study, and your progres
 <p align="center">
 <img src="docs/screenshots/login.jpg" width="150">
 <img src="docs/screenshots/main-page.jpg" width="150">
+<img src="docs/screenshots/kanji-hub.jpg" width="150">
 <img src="docs/screenshots/n5-kanji.jpg" width="150">
 </p>
 
@@ -32,6 +33,9 @@ My phone-first Japanese study hubs as a website: log in, study, and your progres
 | Hub | Decks online | Status |
 |---|---|---|
 | Kanji | N5 (103 kanji) | Live, being tested |
+| Vocabulary | none yet | Stand-in tile |
+| Grammar | none yet | Stand-in tile |
+| Reading | none yet | Stand-in tile |
 
 ## How sync works
 

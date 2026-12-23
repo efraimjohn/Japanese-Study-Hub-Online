@@ -6,6 +6,7 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 | Date | What | Note |
 |---|---|---|
+| 2026-12-23 | Menu page | "Study Hub" with the four hubs (option A). Only kanji opens (`#kanji`); vocab, grammar and reading are stand-ins ("Coming later"). Back arrow from the kanji hub to the menu |
 | 2026-12-23 | Import | A backup of the offline kanji hub (or of this site) can be imported from the hub's settings or the sync sheet: replace everything or combine. Before, the Import button did nothing |
 | 2026-12-23 | Installable app | Logo A, the green 字 (owner's pick). "Install app" line on the main page + login page. The newest open window takes over, the older one stops |
 | 2026-12-23 | Live | Owner made the login, turned sign-ups off, uploaded the hub file. Sync between phone and tablet works, also after studying offline (owner's report) |
@@ -15,7 +16,8 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 ## To do
 
 - Owner: use N5 online for about a week (offline days, both devices), then decide on more decks. Agreed idea: one hub at a time, the offline repo stays the main source.
-- Menu page for all four hubs (kanji, vocab, grammar, reading): option A picked (2026-12-23), not built yet; build it when the second hub goes online. Plan: one repo, one Supabase project, one address per hub (`/kanji`, `/vocab`, …), each hub keeps its own look.
+- App icon: 日本 designs A–D shown (2026-12-23), waiting for the owner's pick; 字 stays until then.
+- Vocab, grammar and reading hubs: stand-in tiles for now. Each needs its own sync rules; one hub at a time.
 
 ## Known limits
 

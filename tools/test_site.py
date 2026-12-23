@@ -50,6 +50,9 @@ with sync_playwright() as p:
     fr = lambda g: [f for f in g.frames if f.parent_frame and f.parent_frame != g.main_frame][-1]
     hub = lambda g: g.frame_locator("#deck iframe")
     def ready(g, shot=None):
+        g.wait_for_function("!document.getElementById('menu').hidden || !document.getElementById('deck').hidden"); g.wait_for_timeout(300)
+        if shot: g.screenshot(path="/tmp/menu.png")
+        if g.is_visible("#menu"): g.click('[data-hub=kanji]')
         hub(g).locator("#syncLine").wait_for(); g.wait_for_timeout(1500)
         if shot: g.screenshot(path=shot)
         hub(g).locator(".tile.n5").click(); inner(g).locator("#syncLine").wait_for(); g.wait_for_timeout(500)
@@ -62,7 +65,8 @@ with sync_playwright() as p:
     ok("not logged in: no deck, no data", ph.locator("iframe").count() == 0 and not DB["files"])
     ph.screenshot(path="/tmp/login.png")
     login(ph, "wrong"); ph.wait_for_function("document.getElementById('loginMsg').textContent"); ok("wrong password: " + ph.inner_text("#loginMsg"), True)
-    login(ph); ph.wait_for_selector("#pick", state="visible"); ph.set_input_files("#file", DECK); ready(ph); ok("deck uploaded once and opened", len(DB["files"]) == 1)
+    login(ph); ph.wait_for_selector("#menu", state="visible"); ok("menu: 4 hubs, only kanji opens", ph.locator(".hub").count() == 4 and ph.locator("button.hub").count() == 1)
+    ph.click("[data-hub=kanji]"); ph.wait_for_selector("#pick", state="visible"); ph.set_input_files("#file", DECK); hub(ph).locator(".tile.n5").click(); inner(ph).locator("#syncLine").wait_for(); ph.wait_for_timeout(500); ok("deck uploaded once and opened", len(DB["files"]) == 1)
     fr(ph).evaluate("()=>{for(let i=0;i<20;i++){tagState[i]='known';saveTags();logTagChange(i,'new','known','study')} for(let i=0;i<20;i++)srsReviewed[i]=srsAddDays(srsTodayStr(),-1); saveSrs()}"); ph.wait_for_timeout(5500)   # starred yesterday: the deck logs one entry per card per day
     ok("phone: " + text(ph).replace("\n", " "), "Synced" in text(ph)); ph.screenshot(path="/tmp/phone.png")
     login(tb); ready(tb); ok("tablet: deck + 20 stars arrive at login", len(ls(tb, "n5kanji_tags_v1")) == 20)
@@ -87,7 +91,7 @@ with sync_playwright() as p:
     inner(ph).locator("#syncLine").click(); ph.wait_for_timeout(300); ph.screenshot(path="/tmp/sheet.png"); DB["down"] = False
     ph.click("#shSync"); ph.wait_for_timeout(1500); ph.click("#shOut"); ph.wait_for_selector("#form", state="visible")
     left = ph.evaluate("async()=>[Object.keys(localStorage).filter(k=>/n5kanji|session|state/.test(k)).length,(await caches.keys()).includes('n5-deck')]")
-    ok("log out removes deck + progress from the browser", left == [0, False])
+    ok("log out removes deck + progress from the browser", left == [0, False] and not ph.evaluate("location.hash"))
     login(ph); ready(ph, "/tmp/hub.png"); ok("log in again: everything is back", len(ls(ph, "n5kanji_tags_v1")) == 21 and len([x for x in ls(ph, "n5kanji_srs_history_v1") if x["src"] == "review"]) == 14)
     ph.go_back(); ph.wait_for_timeout(500); ok("phone back button: deck to main page", hub(ph).locator(".tile.n5").is_visible() and not hub(ph).locator("#deckLayer.show").count())
     hub(ph).locator(".tile.n5").click(); ph.wait_for_timeout(500); inner(ph).locator(".b-nav .b-ib").first.click(); ph.wait_for_timeout(500); ok("back arrow: deck to main page", not hub(ph).locator("#deckLayer.show").count())
@@ -110,11 +114,15 @@ with sync_playwright() as p:
     bring("#imRep"); sp, st = ls(ph, "n5kanji_srs_sched_v1"), ls(tb, "n5kanji_srs_sched_v1")
     ok("import, replaced: both devices equal the backup", len(ls(tb, "n5kanji_tags_v1")) == 60 and sp == st and sp["13"]["s"] == 5 and "60 / 103" in hub(ph).locator(".tile.n5").inner_text())
     json.dump({"x": 1}, open("/tmp/bad.json", "w")); ph.set_input_files("#impFile", "/tmp/bad.json"); ph.wait_for_selector("#imp", state="visible"); ok("wrong file: " + ph.inner_text("#imT"), not ph.is_visible("#imRep")); ph.click("#imNo")
+    ph.wait_for_timeout(3500); hub(ph).locator("#toMenu").click(); ph.wait_for_timeout(1200); ok("back arrow: hub to menu, 58% known", ph.is_visible("#menu") and "58%" in ph.inner_text("[data-hub=kanji]") and not ph.evaluate("location.hash"))
+    ready(ph); ph.go_back(); ph.wait_for_timeout(500); a1 = ph.is_visible("#deck iframe"); ph.go_back(); ph.wait_for_timeout(500); ok("phone back button: deck, hub, menu", a1 and ph.is_visible("#menu"))
+    ph.goto("about:blank"); ph.goto("http://localhost:8801/#kanji"); hub(ph).locator(".tile.n5").wait_for(); ok("own address: #kanji opens the hub", ph.is_visible("#deck iframe")); ph.go_back(); ph.wait_for_timeout(400); ok("...and back goes to the menu", ph.is_visible("#menu"))
+    tb.goto("http://localhost:8801/"); tb.wait_for_selector("#menu", state="visible"); tb.wait_for_timeout(800); tb.screenshot(path="/tmp/menu-tablet.png"); ready(tb)
     t2 = C1.new_page(); t2.goto("http://localhost:8801/"); t2.wait_for_timeout(800); ready(t2); ok("a second window takes over, the first one stops", "another window" in ph.inner_text("#infoTxt") and ph.locator("iframe").count() == 0 and len(ls(t2, "n5kanji_tags_v1")) == 60)
     ph.click("#retry"); ready(ph); ok("...and can take it back", "another window" in t2.inner_text("#infoTxt"))
     tb.go_back(); tb.wait_for_timeout(500); tb.screenshot(path="/tmp/tablet.png"); ok("no page errors " + str(errs[:3]), not errs)
 print("FAILED:" if FAIL else "ALL OK", FAIL or "")
 if "--screenshots" in sys.argv and not FAIL:
     from PIL import Image
-    for a, z in (("login", "login"), ("hub", "main-page"), ("phone", "n5-kanji")):
+    for a, z in (("login", "login"), ("menu", "main-page"), ("hub", "kanji-hub"), ("phone", "n5-kanji")):
         Image.open(f"/tmp/{a}.png").convert("RGB").save(SITE / "docs/screenshots" / (z + ".jpg"), quality=78)
