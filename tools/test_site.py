@@ -1,0 +1,102 @@
+"""End-to-end test: the real deck + site in two browser profiles against a stand-in for Supabase (same URLs, not the real service).
+Usage: python3 tools/test_site.py HUB.html [--screenshots]   (HUB.html is private, kept outside this repo)
+Screenshots go to /tmp; --screenshots also updates docs/screenshots for the README."""
+import json, base64, time, sys, threading, http.server, pathlib, functools
+from playwright.sync_api import sync_playwright
+DECK = sys.argv[1]; SITE = pathlib.Path(__file__).resolve().parents[1]; UID = "u-1"
+DB = {"rows": {}, "files": {}, "down": False}
+def tok():
+    n = int(time.time()); b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+    return {"access_token": b({"a": 1}) + "." + b({"iat": n, "sub": UID}) + ".x", "refresh_token": "r", "expires_in": 3600, "user": {"id": UID, "email": "t@t"}}
+class Api(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def out(self, c, b=b"", t="application/json"):
+        self.send_response(c); [self.send_header(*h) for h in (("Access-Control-Allow-Origin", "*"), ("Access-Control-Allow-Headers", "*, authorization, apikey, content-type, prefer, x-upsert"), ("Access-Control-Allow-Methods", "*"), ("Content-Type", t))]; self.end_headers()
+        try: self.wfile.write(b)
+        except OSError: pass
+    def do_OPTIONS(self): self.out(200)
+    def go(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0)); p = self.path
+        if DB["down"]: return self.out(503, b'{"message":"down"}')
+        if p.startswith("/auth/v1/token"):
+            d = json.loads(body); ok = "refresh_token" in d or d.get("password") == "right"
+            return self.out(200, json.dumps(tok()).encode()) if ok else self.out(400, b'{"msg":"Invalid login credentials"}')
+        if not self.headers.get("Authorization"): return self.out(401, b'{"message":"no"}')
+        if p.startswith("/auth/v1/logout"): return self.out(204)
+        if p.startswith("/rest/v1/sync_state"):
+            if self.command == "GET": return self.out(200, json.dumps([{"doc": r} for r in DB["rows"].values()]).encode())
+            d = json.loads(body); DB["rows"][d["device_id"]] = d["doc"]; return self.out(201)
+        n = p.split("/decks/")[1]
+        if self.command == "POST": DB["files"][n] = body; return self.out(200, b"{}")
+        return self.out(200, DB["files"][n], "text/html") if n in DB["files"] else self.out(400, b'{"statusCode":"404","error":"not_found","message":"Object not found"}')
+    do_GET = do_POST = go
+class Web(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if self.path.startswith("/app/config.js"):
+            b = b'window.SYNC_CONFIG={url:"http://localhost:8802",key:"k"}'; self.send_response(200); self.send_header("Content-Type", "text/javascript"); self.end_headers(); self.wfile.write(b); return
+        super().do_GET()
+for port, h in ((8801, functools.partial(Web, directory=str(SITE))), (8802, Api)):
+    threading.Thread(target=http.server.ThreadingHTTPServer(("localhost", port), h).serve_forever, daemon=True).start()
+def ok(n, c): print(("ok  " if c else "FAIL"), n); FAIL.append(n) if not c else None
+FAIL = []
+with sync_playwright() as p:
+    b = p.chromium.launch(); errs = []
+    def device(w, h):
+        c = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, service_workers="allow"); g = c.new_page()
+        g.on("pageerror", lambda e: errs.append(str(e))); g.goto("http://localhost:8801/"); g.wait_for_selector("#form", state="visible"); return c, g
+    def login(g, pw="right"): g.fill("#email", "t@t.co"); g.fill("#pw", pw); g.click("#go")
+    inner = lambda g: g.frame_locator("#deck iframe").frame_locator("#deckLayer iframe")
+    fr = lambda g: [f for f in g.frames if f.parent_frame and f.parent_frame != g.main_frame][-1]
+    hub = lambda g: g.frame_locator("#deck iframe")
+    def ready(g, shot=None):
+        hub(g).locator("#syncLine").wait_for(); g.wait_for_timeout(1500)
+        if shot: g.screenshot(path=shot)
+        hub(g).locator(".tile.n5").click(); inner(g).locator("#syncLine").wait_for(); g.wait_for_timeout(500)
+    text = lambda g: inner(g).locator("#syncLine").inner_text()
+    ls = lambda g, k: g.evaluate("k=>JSON.parse(localStorage.getItem(k))", k)
+    def review(g, idx, good=True):
+        "Daily Review through the deck's own grading functions"
+        fr(g).evaluate("([ii,ok])=>ii.forEach(i=>{srsReschedule(i,ok);markReviewed(i);})", [idx, good])
+    C1, ph = device(390, 844); C2, tb = device(820, 1180)
+    ok("not logged in: no deck, no data", ph.locator("iframe").count() == 0 and not DB["files"])
+    ph.screenshot(path="/tmp/login.png")
+    login(ph, "wrong"); ph.wait_for_function("document.getElementById('loginMsg').textContent"); ok("wrong password: " + ph.inner_text("#loginMsg"), True)
+    login(ph); ph.wait_for_selector("#pick", state="visible"); ph.set_input_files("#file", DECK); ready(ph); ok("deck uploaded once and opened", len(DB["files"]) == 1)
+    fr(ph).evaluate("()=>{for(let i=0;i<20;i++){tagState[i]='known';saveTags();logTagChange(i,'new','known','study')} for(let i=0;i<20;i++)srsReviewed[i]=srsAddDays(srsTodayStr(),-1); saveSrs()}"); ph.wait_for_timeout(5500)   # starred yesterday: the deck logs one entry per card per day
+    ok("phone: " + text(ph).replace("\n", " "), "Synced" in text(ph)); ph.screenshot(path="/tmp/phone.png")
+    login(tb); ready(tb); ok("tablet: deck + 20 stars arrive at login", len(ls(tb, "n5kanji_tags_v1")) == 20)
+    review(ph, [0, 1, 2, 3, 4]); fr(ph).evaluate("()=>{tagState[50]='known';saveTags();logTagChange(50,'new','known','study')}"); ph.wait_for_timeout(5500)
+    tb.reload(); ready(tb); tb.wait_for_timeout(1500)
+    a, c = ls(ph, "n5kanji_srs_sched_v1"), ls(tb, "n5kanji_srs_sched_v1")
+    ok("check 2: 5 reviews + 1 star on the phone show on the tablet", all(a[str(i)] == c[str(i)] for i in (0, 1, 2, 3, 4, 50)) and ls(tb, "n5kanji_tags_v1")["n5-51"] == "known")
+    ok("tablet deck itself shows it", fr(tb).evaluate("tagOf(50)") == "known")
+    C1.set_offline(True); C2.set_offline(True)
+    ph.reload(); ready(ph); tb.reload(); ready(tb); ok("check 4: both open with no internet", "Offline" in text(ph) and "Offline" in text(tb))
+    review(ph, [5, 6, 7]); review(tb, [8, 9, 10]); review(ph, [11], False); tb.wait_for_timeout(1200); review(tb, [11], True); ph.wait_for_timeout(1500)
+    print("    phone says:", text(ph).replace("\n", " ")); ph.screenshot(path="/tmp/offline.png")
+    # the tablet is in the middle of a screen when the data arrives
+    fr(tb).evaluate("openStudy('all',null)"); C1.set_offline(False); ph.wait_for_timeout(5000); C2.set_offline(False); tb.wait_for_timeout(5000)
+    ok("main page: one tile, no study plan", hub(tb).locator(".tile").count() == 1 and not hub(tb).locator("#spWrap *").count())
+    ok("not reloaded in the middle of studying", fr(tb).evaluate("document.getElementById('studyScreen').classList.contains('active')"))
+    fr(tb).evaluate("goHome()"); tb.wait_for_timeout(6000); ph.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); ph.wait_for_timeout(6000)
+    h1, h2 = [[x for x in ls(g, "n5kanji_srs_history_v1") if x["src"] == "review"] for g in (ph, tb)]
+    ok(f"check 3: all 13 reviews on both ({len(h1)}, {len(h2)})", len(h1) == len(h2) == 13)
+    ok("same review dates on both", ls(ph, "n5kanji_srs_sched_v1") == ls(tb, "n5kanji_srs_sched_v1"))
+    DB["down"] = True; review(ph, [12]); ph.wait_for_timeout(5500); ok("database down: " + text(ph).replace("\n", " "), "Can't sync" in text(ph) and len(ls(ph, "n5kanji_tags_v1")) == 21)
+    inner(ph).locator("#syncLine").click(); ph.wait_for_timeout(300); ph.screenshot(path="/tmp/sheet.png"); DB["down"] = False
+    ph.click("#shSync"); ph.wait_for_timeout(1500); ph.click("#shOut"); ph.wait_for_selector("#form", state="visible")
+    left = ph.evaluate("async()=>[Object.keys(localStorage).filter(k=>/n5kanji|session|state/.test(k)).length,(await caches.keys()).includes('n5-deck')]")
+    ok("log out removes deck + progress from the browser", left == [0, False])
+    login(ph); ready(ph, "/tmp/hub.png"); ok("log in again: everything is back", len(ls(ph, "n5kanji_tags_v1")) == 21 and len([x for x in ls(ph, "n5kanji_srs_history_v1") if x["src"] == "review"]) == 14)
+    ph.go_back(); ph.wait_for_timeout(500); ok("phone back button: deck to main page", hub(ph).locator(".tile.n5").is_visible() and not hub(ph).locator("#deckLayer.show").count())
+    hub(ph).locator(".tile.n5").click(); ph.wait_for_timeout(500); inner(ph).locator(".b-nav .b-ib").first.click(); ph.wait_for_timeout(500); ok("back arrow: deck to main page", not hub(ph).locator("#deckLayer.show").count())
+    review(tb, [13]); tb.wait_for_timeout(5500); ph.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); ph.wait_for_timeout(3000)
+    ok("main page takes new data and stays the main page", ls(ph, "n5kanji_srs_sched_v1") == ls(tb, "n5kanji_srs_sched_v1") and not hub(ph).locator("#deckLayer.show").count())
+    t2 = C1.new_page(); t2.goto("http://localhost:8801/"); t2.wait_for_timeout(800); ok("second tab is blocked", "another tab" in t2.inner_text("#infoTxt"))
+    tb.go_back(); tb.wait_for_timeout(500); tb.screenshot(path="/tmp/tablet.png"); ok("no page errors " + str(errs[:3]), not errs)
+print("FAILED:" if FAIL else "ALL OK", FAIL or "")
+if "--screenshots" in sys.argv and not FAIL:
+    from PIL import Image
+    for a, z in (("login", "login"), ("hub", "main-page"), ("phone", "n5-kanji")):
+        Image.open(f"/tmp/{a}.png").convert("RGB").save(SITE / "docs/screenshots" / (z + ".jpg"), quality=78)

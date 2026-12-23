@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Kanji</title>
+<!-- PUBLIC SHELL. No deck content and no secret key may ever be put in this repo.
+     DESIGN RULES: title bar = title only. Same look as the hub (Train ticket): navy bar, orange line, cream boxes.
+     Main page = the hub page with only the N5 tile (Soup, 2026-12-23). Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
+     (green vs orange is hard for Soup). Tap = bottom sheet. No pop-ups in the middle, no tiny pills. -->
+<style>
+:root{--navy:#1e2733;--line:#e2711d;--bg:#e8ebee;--card:#fffdf5;--bd:#cfc6a8;--mut:#5d6672}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--navy);font-family:"Source Sans 3","Source Sans Pro",system-ui,sans-serif;font-size:17px}
+#deck iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.scr{min-height:100%}.bar{background:var(--navy);border-bottom:5px solid var(--line);color:#fff;text-align:center;padding:calc(16px + env(safe-area-inset-top)) 16px 14px}.bar h1{font-size:1.3rem;margin:0}
+.wrap{max-width:480px;margin:0 auto;padding:22px 16px}.box{background:var(--card);border:1px solid var(--bd);border-top:5px solid var(--line);border-radius:6px;padding:18px 16px}
+label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){display:block;width:100%;margin-top:6px;padding:13px 12px;font:inherit;border:1.5px solid #8b8f96;border-radius:6px;background:#fff;color:inherit}
+.btn{display:block;width:100%;min-height:50px;padding:12px;margin-top:10px;font:inherit;font-weight:700;border-radius:6px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;text-align:center}.btn.alt{background:var(--card);color:var(--navy)}.btn:disabled{opacity:.55}
+.msg{margin:12px 0 0;font-weight:600;min-height:1.3em}p{line-height:1.45;margin:0 0 12px}
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}#sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-radius:16px 16px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}#sheet h2{margin:0 0 8px;font-size:1.25rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="deck"></div>
+<div id="login" class="scr" hidden><div class="bar"><h1>Kanji</h1></div><div class="wrap"><form class="box" id="form">
+  <label>Email<input id="email" type="email" autocomplete="username" required></label>
+  <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
+  <button class="btn" id="go">Log in</button><div class="msg" id="loginMsg" role="alert"></div></form></div></div>
+<div id="info" class="scr" hidden><div class="bar"><h1>Kanji</h1></div><div class="wrap"><div class="box"><p id="infoTxt"></p>
+  <label class="btn" id="pick" hidden>Choose the deck file<input type="file" id="file" accept=".html,text/html" hidden></label>
+  <button class="btn" id="retry" hidden>Try again</button><button class="btn alt" id="infoOut" hidden>Log out</button></div></div></div>
+<div id="shade" hidden></div>
+<div id="sheet" role="dialog" aria-label="Sync" hidden><h2 id="shT"></h2><p id="shD"></p>
+  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shOut">Log out</button><button class="btn alt" id="shClose">Close</button></div>
+<script src="app/config.js"></script>
+<script src="app/merge.js"></script>
+<script>
+/* FLOW: every change is saved in the browser first (the deck's own localStorage), then sent to the database.
+   Offline = browser only; when the internet is back it syncs by itself. Each device writes only its own row. */
+(() => {
+const M = N5Merge, C = window.SYNC_CONFIG, $ = id => document.getElementById(id);
+const K = { ses: "sync_session", st: "sync_state", dev: "sync_device", meta: "sync_meta" };
+const get = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? f : v; } catch (e) { return f; } };
+const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const day = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+let ses = get(K.ses), S = get(K.st), meta = Object.assign({ cards: [], dirty: false, at: 0, off: 0 }, get(K.meta, {}));
+let dev = localStorage.getItem(K.dev); if (!dev) { dev = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(K.dev, dev); }
+let frame = null, others = null, busy = null, err = "", seq = 0, raw = "", timer = 0, leaving = false;
+const show = id => ["login", "info"].forEach(x => { $(x).hidden = x !== id; });
+
+/* ---------- Supabase over plain fetch (no library) ---------- */
+class ApiErr extends Error { constructor(s, m) { super(m); this.status = s; } }
+async function call(path, o = {}, auth = true, again = true) {
+  if (auth && ses.exp - 60 < Date.now() / 1000 + meta.off / 1000) await refresh();
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  let r; try { r = await fetch(C.url + path, { method: o.method || "GET", body: o.body, signal: ctl.signal, cache: "no-store", headers: Object.assign({ apikey: C.key }, auth ? { Authorization: "Bearer " + ses.at } : {}, o.headers) }); }
+  catch (e) { throw new ApiErr(0, "net"); } finally { clearTimeout(t); }
+  if (r.status === 401 && auth && again) { await refresh(); return call(path, o, auth, false); }
+  if (!r.ok) { let b = {}; try { b = await r.json(); } catch (e) {} throw new ApiErr(r.status, b.msg || b.message || b.error_description || b.error || "Error " + r.status); }
+  return r;
+}
+const J = { "Content-Type": "application/json" };
+function keep(d) {
+  const iat = JSON.parse(atob(d.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).iat;
+  meta.off = iat * 1000 - Date.now(); if (Math.abs(meta.off) < 5000) meta.off = 0;   // this device's clock vs the server's
+  put(K.meta, meta); ses = { at: d.access_token, rt: d.refresh_token, exp: iat + d.expires_in, uid: d.user.id, email: d.user.email }; put(K.ses, ses);
+}
+let refreshing = null;
+const refresh = () => refreshing || (refreshing = (async () => {
+  try { keep(await (await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: J, body: JSON.stringify({ refresh_token: ses.rt }) }, false)).json()); }
+  catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 429) throw new ApiErr(401, "login"); throw e; }
+})().finally(() => { refreshing = null; }));
+
+/* ---------- sync ---------- */
+const local = () => { const L = {}; M.KEYS.forEach(k => { L[k] = localStorage.getItem(k); }); return L; };
+function look() {               // put what changed on this device into the state
+  if (!S || leaving) return;
+  const L = local(), r = JSON.stringify(L); if (r === raw) return; raw = r;
+  const d = M.diff(S, L, Date.now() + meta.off, dev, !meta.at && !Object.keys(S.u).length, meta.off);
+  if (!d.ch) return;
+  S = d.S; seq++; meta.dirty = true; meta.cards = [...new Set(meta.cards.concat(d.real))]; put(K.st, S); put(K.meta, meta); line();
+  clearTimeout(timer); timer = setTimeout(sync, 3000);
+}
+/* frame = the hub page; the deck is a frame inside it, made when it is first opened */
+const hubDoc = () => frame.contentDocument;
+const deckDoc = () => { const f = hubDoc().querySelector("#deckLayer iframe"); return f && f.contentDocument; };
+const deckOpen = () => hubDoc().getElementById("deckLayer").classList.contains("show");
+function atHome() {             // only the main page or the deck's home screen, nothing open on top of it
+  if (!frame) return true;
+  try { const w = innerWidth / 2, at = (d, ok) => [.35, .6, .9].every(y => ok(d.elementFromPoint(w, innerHeight * y)));
+    if (!$("sheet").hidden) return false;
+    if (!deckOpen()) { const d = hubDoc(), h = d.getElementById("hub"); return at(d, e => !e || e === d.body || e === d.documentElement || e.id === "khArt" || h.contains(e)); }
+    const d = deckDoc(), h = d.getElementById("homeScreen"); return h.classList.contains("active") && at(d, e => e && h.contains(e)); } catch (e) { return false; }
+}
+function apply() {              // the deck keeps its data in memory, so new data needs a deck reload; never in the middle of a review
+  if (!others || !atHome() || leaving) return;
+  look(); const prev = S; let T = S; others.forEach(o => { T = M.merge(T, o); }); T = M.tidy(T, day()); others = null;
+  if (M.eq(T, S)) return;
+  const L = local(), W = M.write(T, L, prev, day()), ch = Object.keys(W).filter(k => { try { return !M.eq(JSON.parse(W[k]), JSON.parse(L[k])); } catch (e) { return W[k] !== L[k]; } });
+  S = T; ch.forEach(k => localStorage.setItem(k, W[k])); put(K.st, S); raw = "";
+  if (ch.length && frame) openHub(frame.srcdoc, deckOpen());
+}
+async function pull() {
+  const rows = await (await call("/rest/v1/sync_state?select=doc")).json();
+  others = rows.map(r => r.doc).filter(d => d && d.v === 1); apply();
+}
+async function push() {
+  const n = seq;
+  await call("/rest/v1/sync_state?on_conflict=user_id,device_id", { method: "POST", headers: Object.assign({ Prefer: "resolution=merge-duplicates,return=minimal" }, J), body: JSON.stringify({ user_id: ses.uid, device_id: dev, doc: S, updated_at: new Date().toISOString() }) });
+  if (n === seq) { meta.dirty = false; meta.cards = []; }
+}
+function sync() {
+  if (busy || !ses || !S || leaving) return busy || Promise.resolve();
+  clearTimeout(timer);
+  return busy = (async () => {
+    try { look(); await pull(); await push(); err = ""; meta.at = Date.now(); put(K.meta, meta); if (meta.dirty) timer = setTimeout(sync, 3000); }
+    catch (e) { err = e.message === "login" ? "login" : e.status ? e.message : "net"; if (err !== "login") timer = setTimeout(sync, 30000); }
+  })().finally(() => { busy = null; line(); });
+}
+
+/* ---------- status line + sheet ---------- */
+const CL = '<path d="M7 18.5h10a4.2 4.2 0 0 0 .6-8.36A6 6 0 0 0 6.1 9.1 4.75 4.75 0 0 0 7 18.5z"/>';
+const IC = { ok: '<path d="M9 13.4l2.2 2.2 4-4.2"/>', wait: '<path d="M12 16v-5M9.8 12.9L12 10.7l2.2 2.2"/>', off: '<path d="M4 4l16 17"/>', err: '<path d="M12 10.3v3.2M12 15.9v.1"/>' };
+function status() {
+  const n = meta.cards.length, c = n + (n === 1 ? " card" : " cards"), m = Math.floor((Date.now() - meta.at) / 6e4);
+  if (!navigator.onLine) return ["off", "Offline", n ? c + " saved here" : "changes are saved here", "Everything you do is saved in this browser. It syncs by itself when the internet is back."];
+  if (err) return ["err", "Can't sync", "tap to see why", (err === "login" ? "Your login has expired. Log out and log in again" + (meta.dirty ? ", but save a backup file first: this device has changes that were not sent." : ".") : err === "net" ? "Can't reach the database. If this lasts, the Supabase project may be paused: open it on supabase.com to resume it." : "The database said: " + err + ".") + " Your progress is safe in this browser."];
+  if (meta.dirty || busy) return ["wait", busy ? "Syncing" : "Waiting", n ? c + " to send" : "sending soon", "Changes are saved in this browser and will be sent in a few seconds."];
+  return ["ok", "Synced", m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " d ago", "This device and your account have the same progress."];
+}
+function line() {
+  const s = status(); if (!$("sheet").hidden) { $("shT").textContent = s[0] === "err" ? s[1] : s[1] + " · " + s[2]; $("shD").textContent = s[3]; }
+  const h = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CL}${IC[s[0]]}</svg><span><b style="color:#1e2733">${s[1]}</b> · ${s[2]}</span><span style="margin-left:auto;padding-right:4px" aria-hidden="true">›</span>`;
+  const into = (d, place) => { if (!d || !d.body) return; let b = d.getElementById("syncLine");
+    if (!b) { b = d.createElement("button"); b.id = "syncLine"; b.type = "button"; b.style.cssText = "display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:0 0 4px;padding:4px 2px 0;border:0;background:none;font:inherit;font-size:.95rem;color:#5d6672;text-align:left;cursor:pointer"; b.onclick = () => sheet(true); if (!place(d, b)) return; }
+    if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } };
+  try { into(hubDoc(), (d, b) => { const x = d.querySelector("#hub .hub-head"); if (x) x.after(b); return x; });
+    into(deckDoc(), (d, b) => { const x = d.querySelector("#homeScreen .b-mid"); if (x) x.prepend(b); return x; }); } catch (e) {}
+}
+function sheet(on) { $("sheet").hidden = $("shade").hidden = !on; if (on) line(); else apply(); }
+$("shade").onclick = $("shClose").onclick = () => sheet(false);
+$("shSync").onclick = async () => { $("shSync").disabled = true; await sync(); $("shSync").disabled = false; };
+$("shBack").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "japanese-study-hub-online", v: 1, exported: new Date().toISOString(), data: local(), state: S }, null, 1)], { type: "application/json" })); a.download = "kanji-hub-online-" + day() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+
+/* ---------- log in / open / log out ---------- */
+function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { if (inDeck) frame.contentWindow.openDeck("n5"); line(); setTimeout(line, 600); }; $("deck").append(frame); }
+const cache = () => caches.open("n5-deck");
+const path = () => "/storage/v1/object/decks/" + ses.uid + "/kanji-hub-online.html";
+function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("infoOut").hidden = !(o.pick || o.retry); }
+async function deckHtml() {
+  const c = await cache(), hit = await c.match("deck"); if (hit) return hit.text();
+  const t = await (await call("/storage/v1/object/authenticated/decks/" + ses.uid + "/kanji-hub-online.html")).text();
+  await c.put("deck", new Response(t)); return t;
+}
+async function start() {
+  if (!ses) { show("login"); return; }
+  if (!frame) info("Loading your deck…");
+  let html;
+  try { html = await deckHtml();
+    if (!S) { S = M.empty(); try { await pull(); put(K.st, S); } catch (e) { S = null; throw e; } }   // a new device gets the saved progress BEFORE the deck opens
+  } catch (e) {
+    if (e.message === "login") { ses = null; localStorage.removeItem(K.ses); show("login"); return; }
+    if (e.status === 404 || (e.status === 400 && /not.?found/i.test(e.message))) return info("Logged in. Your deck isn't in the database yet. Choose the file kanji-hub-online.html once; your other devices get it by themselves.", { pick: true });
+    return info(e.status ? "The database said: " + e.message : "Can't reach the database. The first visit on a device needs internet.", { retry: true });
+  }
+  if (localStorage.getItem("kanjihub_look_v1") === null) localStorage.setItem("kanjihub_look_v1", "ekiben");
+  localStorage.setItem("n5kanji_mastery_mig_v1", localStorage.getItem("n5kanji_mastery_mig_v1") || "0");   // old one-time fix, not needed for a new site
+  show(""); openHub(html); sync();
+}
+$("form").onsubmit = async e => {
+  e.preventDefault(); $("go").disabled = true; $("loginMsg").textContent = "";
+  try { keep(await (await call("/auth/v1/token?grant_type=password", { method: "POST", headers: J, body: JSON.stringify({ email: $("email").value.trim(), password: $("pw").value }) }, false)).json()); $("pw").value = ""; await start(); }
+  catch (x) { $("loginMsg").textContent = x.status === 400 ? "Wrong email or password." : x.status ? x.message : navigator.onLine ? "Can't reach the database. Try again in a minute." : "You're offline. Logging in needs internet."; }
+  $("go").disabled = false;
+};
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const t = await f.text(); e.target.value = "";
+  if (!t.includes("n5kanji_tags_v1") || !t.includes('id="src-n5"') || t.includes("n4kanji_tags_v1")) return info("That isn't the right file. Choose kanji-hub-online.html.", { pick: true });
+  info("Uploading…");
+  try { await call(path(), { method: "POST", headers: { "Content-Type": "text/html", "x-upsert": "true" }, body: t }); await start(); } catch (x) { info("Upload failed: " + (x.status ? x.message : "no connection"), { pick: true }); }
+};
+async function logout() {
+  look(); if (meta.dirty) await sync();
+  if (meta.dirty && !confirm("Some changes on this device are not sent yet. Log out anyway and lose them?")) return;
+  leaving = true; try { if (navigator.onLine) await call("/auth/v1/logout?scope=local", { method: "POST" }); } catch (e) {}
+  if (frame) frame.remove(); await caches.delete("n5-deck");
+  Object.keys(localStorage).filter(k => k.startsWith("n5kanji_") || k === "study_days_v1" || [K.ses, K.st, K.meta].includes(k)).forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+$("shOut").onclick = $("infoOut").onclick = logout; $("retry").onclick = start;
+
+/* ---------- when to sync: open, back to the front, online again, a few seconds after a change ---------- */
+setInterval(() => { if (!frame) return; look(); apply(); line(); }, 1000);
+addEventListener("online", sync); addEventListener("offline", line);
+document.addEventListener("visibilitychange", () => { if (frame) { look(); if (!document.hidden || meta.dirty) sync(); } });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+const run = () => { if (!C || /YOUR-/.test(C.url + C.key)) return info("Setup: put the project URL and the publishable key in app/config.js."); start(); };
+/* one tab at a time: two open decks would overwrite each other's memory */
+if (navigator.locks) navigator.locks.request("n5-sync-tab", { ifAvailable: true }, l => { if (!l) { info("The deck is already open in another tab. Close that one, then reload this page."); return; } run(); return new Promise(() => {}); }); else run();
+})();
+</script>
+</body>
+</html>

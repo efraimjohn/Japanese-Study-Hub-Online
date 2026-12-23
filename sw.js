@@ -1,0 +1,12 @@
+// Offline shell: network first (3 s), then the saved copy. Never touches Supabase requests or the deck.
+const V = "n5-shell-1", FILES = ["./", "app/config.js", "app/merge.js"];
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); });
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("n5-shell-") && k !== V).map(k => caches.delete(k)))).then(() => clients.claim())));
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET" || !e.request.url.startsWith(self.registration.scope)) return;
+  const key = e.request.mode === "navigate" ? "./" : e.request;
+  e.respondWith(caches.open(V).then(async c => {
+    try { const r = await Promise.race([fetch(e.request), new Promise((_, no) => setTimeout(no, 3000))]); if (r.ok) c.put(key, r.clone()); return r; }
+    catch (x) { return (await c.match(key)) || fetch(e.request); }
+  }));
+});

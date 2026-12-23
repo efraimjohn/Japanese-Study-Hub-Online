@@ -1,0 +1,6 @@
+# private or personal: never in this public repo
+kanji-hub*.html
+*-deck.html
+*backup*.json
+kanji-hub-online-*.json
+__pycache__/
