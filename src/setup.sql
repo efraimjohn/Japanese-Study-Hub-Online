@@ -1,4 +1,4 @@
--- N5 kanji sync: run once in Supabase → SQL Editor. Safe to run again.
+-- Sync setup: run once in Supabase → SQL Editor. Safe to run again.
 create table if not exists public.sync_state (
   user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
   device_id  text not null check (length(device_id) between 8 and 64),
