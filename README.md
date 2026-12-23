@@ -20,7 +20,7 @@ My phone-first Japanese study hubs as a website: log in, study, and your progres
 
 ## Quick start
 
-1. **Open the site** in your phone's browser: `https://efraimjohn.github.io/Japanese-Study-Hub-Online/`. Add it to the home screen if you like.
+1. **Open the site** in your phone's browser: `https://efraimjohn.github.io/Japanese-Study-Hub-Online/`. Tap **Install app** to get it as an app with its own icon.
 2. **Log in.** The first login on a device needs internet: it downloads the hub and your progress into the browser.
 3. **Study.** Every change saves in the browser first and is sent a few seconds later. With no internet it stays in the browser and syncs by itself once you're back online.
 4. **Check the sync line** at the top of the page. Tap it for **Sync now**, **Save a backup file** and **Log out**.
@@ -31,7 +31,7 @@ My phone-first Japanese study hubs as a website: log in, study, and your progres
 
 | Hub | Decks online | Status |
 |---|---|---|
-| Kanji | N5 (103 kanji) | First version, being tested |
+| Kanji | N5 (103 kanji) | Live, being tested |
 
 ## How sync works
 
@@ -55,7 +55,7 @@ Personal study project, not for redistribution. Each hub has its own References 
 | Path | What's there |
 |---|---|
 | [`index.html`](index.html), [`sw.js`](sw.js) | The site and its offline support. In the root because GitHub Pages serves it from there |
-| [`app/`](app/) | Code the site loads: [`merge.js`](app/merge.js) (the sync rules) and [`config.js`](app/config.js) (project URL + publishable key, both public by design) |
+| [`app/`](app/) | Code the site loads: [`merge.js`](app/merge.js) (the sync rules) and [`config.js`](app/config.js) (project URL + publishable key, both public by design), the app manifest and icons |
 | [`docs/`](docs/) | [Project rules](docs/PROJECT_INSTRUCTIONS.md), [status and to-do](docs/STATUS.md), screenshots |
 | [`src/`](src/) | Database setup and the script that prepares the private hub file, see [`src/README.md`](src/README.md) |
 | [`tools/`](tools/) | Tests (`test_merge.mjs`, `test_site.py`) |

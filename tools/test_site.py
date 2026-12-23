@@ -93,7 +93,8 @@ with sync_playwright() as p:
     hub(ph).locator(".tile.n5").click(); ph.wait_for_timeout(500); inner(ph).locator(".b-nav .b-ib").first.click(); ph.wait_for_timeout(500); ok("back arrow: deck to main page", not hub(ph).locator("#deckLayer.show").count())
     review(tb, [13]); tb.wait_for_timeout(5500); ph.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); ph.wait_for_timeout(3000)
     ok("main page takes new data and stays the main page", ls(ph, "n5kanji_srs_sched_v1") == ls(tb, "n5kanji_srs_sched_v1") and not hub(ph).locator("#deckLayer.show").count())
-    t2 = C1.new_page(); t2.goto("http://localhost:8801/"); t2.wait_for_timeout(800); ok("second tab is blocked", "another tab" in t2.inner_text("#infoTxt"))
+    t2 = C1.new_page(); t2.goto("http://localhost:8801/"); t2.wait_for_timeout(800); ready(t2); ok("a second window takes over, the first one stops", "another window" in ph.inner_text("#infoTxt") and ph.locator("iframe").count() == 0 and len(ls(t2, "n5kanji_tags_v1")) == 21)
+    ph.click("#retry"); ready(ph); ok("...and can take it back", "another window" in t2.inner_text("#infoTxt"))
     tb.go_back(); tb.wait_for_timeout(500); tb.screenshot(path="/tmp/tablet.png"); ok("no page errors " + str(errs[:3]), not errs)
 print("FAILED:" if FAIL else "ALL OK", FAIL or "")
 if "--screenshots" in sys.argv and not FAIL:

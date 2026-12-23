@@ -18,3 +18,4 @@ Read this at the start of every chat. When a decision or rule changes, update th
 - File name: `kanji-hub-online.html` (not `kanji-hub.html`, that is the offline original).
 - Follow the offline repo's structure, README pattern and look.
 - More decks or hubs only with the owner's go-ahead.
+- App logo: white 字 on green, `app/icons/` (owner's pick, 2026-12-23). App name "Study Hub". "Install app" shows only while the browser can install it.

@@ -1,28 +1,19 @@
 # Status
 
-Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (not switched on yet). Read this file and `README.md` first.
+Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-12-23). Read this file and `README.md` first.
 
 ## Change log
 
 | Date | What | Note |
 |---|---|---|
-| 2026-12-23 | Connected to Supabase | Not yet tried from a browser: needs the login and GitHub Pages |
+| 2026-12-23 | Installable app | Logo A, the green 字 (owner's pick). "Install app" line on the main page + login page. The newest open window takes over, the older one stops |
+| 2026-12-23 | Live | Owner made the login, turned sign-ups off, uploaded the hub file. Sync between phone and tablet works, also after studying offline (owner's report) |
+| 2026-12-23 | Connected to Supabase | Seoul region; security rules tested on the real database |
 | 2026-12-23 | First version | Login, logout, sync, offline; kanji hub main page with the N5 deck. Tested with a stand-in for Supabase, not yet with the real one |
 
 ## To do
 
-Done (2026-12-23): Supabase project created (Seoul region), `src/setup.sql` run, security rules tested on the real database (owner sees own data, another user and a visitor see nothing), URL + publishable key in `app/config.js`.
-
-Owner:
-
-1. Supabase: Authentication → Users → Add user, auto-confirm.
-2. Supabase: Authentication → Sign In / Providers: turn off new sign-ups.
-3. GitHub: Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
-
-Then:
-
-- First login: upload `kanji-hub-online.html` once.
-- The 5 checks on phone + tablet: same login on both; 5 reviews + 1 star travel; both offline, no review lost; opens without internet; nothing visible without login.
+- Owner: use N5 online for about a week (offline days, both devices), then decide on more decks. Agreed idea: one hub at a time, the offline repo stays the main source.
 
 ## Known limits
 

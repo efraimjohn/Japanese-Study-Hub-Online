@@ -4,11 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Kanji</title>
+<title>Japanese Study Hub Online</title>
+<link rel="manifest" href="app/manifest.webmanifest">
+<link rel="icon" href="app/icons/icon-192.png"><link rel="apple-touch-icon" href="app/icons/icon-192.png">
+<meta name="theme-color" content="#1e2733">
 <!-- PUBLIC SHELL. No deck content and no secret key may ever be put in this repo.
      DESIGN RULES: title bar = title only. Same look as the hub (Train ticket): navy bar, orange line, cream boxes.
      Main page = the hub page with only the N5 tile (Soup, 2026-12-23). Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
-     (green vs orange is hard for Soup). Tap = bottom sheet. No pop-ups in the middle, no tiny pills. -->
+     (green vs orange is hard for Soup). Tap = bottom sheet. No pop-ups in the middle, no tiny pills.
+     Install = one line under the sync line on the main page, and a button on the login page. Only shown while the browser can install it. -->
 <style>
 :root{--navy:#1e2733;--line:#e2711d;--bg:#e8ebee;--card:#fffdf5;--bd:#cfc6a8;--mut:#5d6672}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--navy);font-family:"Source Sans 3","Source Sans Pro",system-ui,sans-serif;font-size:17px}
@@ -27,7 +31,7 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 <div id="login" class="scr" hidden><div class="bar"><h1>Kanji</h1></div><div class="wrap"><form class="box" id="form">
   <label>Email<input id="email" type="email" autocomplete="username" required></label>
   <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
-  <button class="btn" id="go">Log in</button><div class="msg" id="loginMsg" role="alert"></div></form></div></div>
+  <button class="btn" id="go">Log in</button><div class="msg" id="loginMsg" role="alert"></div></form><button class="btn alt" id="inst" hidden>Install app</button></div></div>
 <div id="info" class="scr" hidden><div class="bar"><h1>Kanji</h1></div><div class="wrap"><div class="box"><p id="infoTxt"></p>
   <label class="btn" id="pick" hidden>Choose the deck file<input type="file" id="file" accept=".html,text/html" hidden></label>
   <button class="btn" id="retry" hidden>Try again</button><button class="btn alt" id="infoOut" hidden>Log out</button></div></div></div>
@@ -115,7 +119,7 @@ function sync() {
   if (busy || !ses || !S || leaving) return busy || Promise.resolve();
   clearTimeout(timer);
   return busy = (async () => {
-    try { look(); await pull(); await push(); err = ""; meta.at = Date.now(); put(K.meta, meta); if (meta.dirty) timer = setTimeout(sync, 3000); }
+    try { look(); await pull(); await push(); if (leaving) return; err = ""; meta.at = Date.now(); put(K.meta, meta); if (meta.dirty) timer = setTimeout(sync, 3000); }
     catch (e) { err = e.message === "login" ? "login" : e.status ? e.message : "net"; if (err !== "login") timer = setTimeout(sync, 30000); }
   })().finally(() => { busy = null; line(); });
 }
@@ -137,6 +141,8 @@ function line() {
     if (!b) { b = d.createElement("button"); b.id = "syncLine"; b.type = "button"; b.style.cssText = "display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:0 0 4px;padding:4px 2px 0;border:0;background:none;font:inherit;font-size:.95rem;color:#5d6672;text-align:left;cursor:pointer"; b.onclick = () => sheet(true); if (!place(d, b)) return; }
     if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } };
   try { into(hubDoc(), (d, b) => { const x = d.querySelector("#hub .hub-head"); if (x) x.after(b); return x; });
+    const d0 = hubDoc(); let il = d0.getElementById("installLine");
+    if (il && !installer) il.remove(); else if (!il && installer && d0.getElementById("syncLine")) { il = d0.getElementById("syncLine").cloneNode(false); il.id = "installLine"; delete il.dataset.h; il.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 19.5h14"/></svg><span><b style="color:#1e2733">Install app</b> · own icon, full screen</span><span style="margin-left:auto;padding-right:4px" aria-hidden="true">›</span>`; il.onclick = install; d0.getElementById("syncLine").after(il); }
     into(deckDoc(), (d, b) => { const x = d.querySelector("#homeScreen .b-mid"); if (x) x.prepend(b); return x; }); } catch (e) {}
 }
 function sheet(on) { $("sheet").hidden = $("shade").hidden = !on; if (on) line(); else apply(); }
@@ -191,14 +197,23 @@ async function logout() {
 }
 $("shOut").onclick = $("infoOut").onclick = logout; $("retry").onclick = start;
 
+/* ---------- install as an app (Android Chrome fires this when it can) ---------- */
+let installer = null;
+async function install() { if (!installer) return; const e = installer; installer = null; $("inst").hidden = true; line(); e.prompt(); }
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; $("inst").hidden = false; line(); });
+addEventListener("appinstalled", () => { installer = null; $("inst").hidden = true; line(); });
+$("inst").onclick = install;
+
 /* ---------- when to sync: open, back to the front, online again, a few seconds after a change ---------- */
 setInterval(() => { if (!frame) return; look(); apply(); line(); }, 1000);
 addEventListener("online", sync); addEventListener("offline", line);
 document.addEventListener("visibilitychange", () => { if (frame) { look(); if (!document.hidden || meta.dirty) sync(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 const run = () => { if (!C || /YOUR-/.test(C.url + C.key)) return info("Setup: put the project URL and the publishable key in app/config.js."); start(); };
-/* one tab at a time: two open decks would overwrite each other's memory */
-if (navigator.locks) navigator.locks.request("n5-sync-tab", { ifAvailable: true }, l => { if (!l) { info("The deck is already open in another tab. Close that one, then reload this page."); return; } run(); return new Promise(() => {}); }); else run();
+/* one window at a time (the app and a browser tab share the same saved data): the newest one takes over, the older one stops */
+if (navigator.locks) navigator.locks.request("n5-sync-tab", { steal: true }, () => { run(); return new Promise(() => {}); })
+  .catch(() => { leaving = true; clearTimeout(timer); if (frame) frame.remove(); frame = null; sheet(false); info("The study hub is open in another window. Your progress is saved.", { retry: true }); $("retry").textContent = "Use it here"; $("retry").onclick = () => location.reload(); $("infoOut").hidden = true; });
+else run();
 })();
 </script>
 </body>
