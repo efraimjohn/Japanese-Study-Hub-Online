@@ -22,7 +22,7 @@
 label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){display:block;width:100%;margin-top:6px;padding:13px 12px;font:inherit;border:1.5px solid #8b8f96;border-radius:6px;background:#fff;color:inherit}
 .btn{display:block;width:100%;min-height:50px;padding:12px;margin-top:10px;font:inherit;font-weight:700;border-radius:6px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;text-align:center}.btn.alt{background:var(--card);color:var(--navy)}.btn:disabled{opacity:.55}
 .msg{margin:12px 0 0;font-weight:600;min-height:1.3em}p{line-height:1.45;margin:0 0 12px}
-#shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}#sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-radius:16px 16px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}#sheet h2{margin:0 0 8px;font-size:1.25rem}
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}#sheet,.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-radius:16px 16px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}#sheet h2,.sheet h2{margin:0 0 8px;font-size:1.25rem}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -36,8 +36,11 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
   <label class="btn" id="pick" hidden>Choose the deck file<input type="file" id="file" accept=".html,text/html" hidden></label>
   <button class="btn" id="retry" hidden>Try again</button><button class="btn alt" id="infoOut" hidden>Log out</button></div></div></div>
 <div id="shade" hidden></div>
+<div id="imp" class="sheet" role="dialog" aria-label="Import" hidden><h2 id="imT"></h2><p id="imD"></p>
+  <button class="btn" id="imRep">Replace my progress</button><button class="btn alt" id="imMix">Combine both</button><button class="btn alt" id="imNo">Cancel</button></div>
+<input type="file" id="impFile" accept=".json,application/json" hidden>
 <div id="sheet" role="dialog" aria-label="Sync" hidden><h2 id="shT"></h2><p id="shD"></p>
-  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shOut">Log out</button><button class="btn alt" id="shClose">Close</button></div>
+  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><button class="btn alt" id="shOut">Log out</button><button class="btn alt" id="shClose">Close</button></div>
 <script src="app/config.js"></script>
 <script src="app/merge.js"></script>
 <script>
@@ -94,7 +97,7 @@ const deckOpen = () => hubDoc().getElementById("deckLayer").classList.contains("
 function atHome() {             // only the main page or the deck's home screen, nothing open on top of it
   if (!frame) return true;
   try { const w = innerWidth / 2, at = (d, ok) => [.35, .6, .9].every(y => ok(d.elementFromPoint(w, innerHeight * y)));
-    if (!$("sheet").hidden) return false;
+    if (!$("sheet").hidden || !$("imp").hidden) return false;
     if (!deckOpen()) { const d = hubDoc(), h = d.getElementById("hub"); return at(d, e => !e || e === d.body || e === d.documentElement || e.id === "khArt" || h.contains(e)); }
     const d = deckDoc(), h = d.getElementById("homeScreen"); return h.classList.contains("active") && at(d, e => e && h.contains(e)); } catch (e) { return false; }
 }
@@ -102,9 +105,11 @@ function apply() {              // the deck keeps its data in memory, so new dat
   if (!others || !atHome() || leaving) return;
   look(); const prev = S; let T = S; others.forEach(o => { T = M.merge(T, o); }); T = M.tidy(T, day()); others = null;
   if (M.eq(T, S)) return;
-  const L = local(), W = M.write(T, L, prev, day()), ch = Object.keys(W).filter(k => { try { return !M.eq(JSON.parse(W[k]), JSON.parse(L[k])); } catch (e) { return W[k] !== L[k]; } });
+  const L = local(), reset = (T.e || 0) !== (prev.e || 0);   // another device replaced everything with a backup
+  if (reset) Object.keys(L).forEach(k => { localStorage.removeItem(k); L[k] = null; });
+  const W = M.write(T, L, prev, day()), ch = Object.keys(W).filter(k => { try { return !M.eq(JSON.parse(W[k]), JSON.parse(L[k])); } catch (e) { return W[k] !== L[k]; } });
   S = T; ch.forEach(k => localStorage.setItem(k, W[k])); put(K.st, S); raw = "";
-  if (ch.length && frame) openHub(frame.srcdoc, deckOpen());
+  if ((ch.length || reset) && frame) openHub(frame.srcdoc, deckOpen());
 }
 async function pull() {
   const rows = await (await call("/rest/v1/sync_state?select=doc")).json();
@@ -146,12 +151,41 @@ function line() {
     into(deckDoc(), (d, b) => { const x = d.querySelector("#homeScreen .b-mid"); if (x) x.prepend(b); return x; }); } catch (e) {}
 }
 function sheet(on) { $("sheet").hidden = $("shade").hidden = !on; if (on) line(); else apply(); }
-$("shade").onclick = $("shClose").onclick = () => sheet(false);
+$("shade").onclick = $("shClose").onclick = () => { $("imp").hidden = true; sheet(false); };
 $("shSync").onclick = async () => { $("shSync").disabled = true; await sync(); $("shSync").disabled = false; };
 $("shBack").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "japanese-study-hub-online", v: 1, exported: new Date().toISOString(), data: local(), state: S }, null, 1)], { type: "application/json" })); a.download = "kanji-hub-online-" + day() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 
+/* ---------- import: a backup of the offline kanji hub, or of this site ---------- */
+let pack = null;
+function pickImport() { sheet(false); $("impFile").value = ""; $("impFile").click(); }
+function ask(t, d, ok) { sheet(false); $("imT").textContent = t; $("imD").textContent = d; $("imRep").hidden = $("imMix").hidden = !ok; $("imNo").textContent = ok ? "Cancel" : "Close"; $("imp").hidden = $("shade").hidden = false; }
+async function readImport(f) {
+  if (!f) return;
+  try {
+    const p = JSON.parse(await f.text()), d = p && p.data;
+    if (!d || typeof d !== "object" || !Object.keys(d).some(k => k.startsWith("n5kanji_"))) return ask("Can't import this file", "It has no N5 kanji progress. Choose a backup exported from the kanji hub.", false);
+    const made = Math.min(Date.parse(p.exported) || f.lastModified || Date.now(), Date.now() + meta.off);
+    pack = M.fromBackup(d, made); look();
+    const wh = new Date(made).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    ask("Import this backup?", "N5 backup from " + wh + ": " + M.known(pack) + " cards known. Here now: " + M.known(S) + ". Replace = all your devices take the backup, and what's here now goes away. Combine = keep both; for each card the newer review wins.", true);
+  } catch (e) { ask("Can't read this file", "It isn't a backup from the kanji hub, or it is damaged. Nothing was changed.", false); }
+}
+function doImport(replace) {
+  if (!pack) return; look(); put("sync_before_import", { at: Date.now(), state: S });   // safety copy, stays on this device
+  const prev = S, now = Date.now() + meta.off; let T = pack; pack = null;
+  if (replace) { T = Object.assign({}, T, { e: now }); ["cap", "daily"].forEach(k => { const v = prev.u["val|" + k]; if (!T.u["val|" + k] && v) T.u["val|" + k] = v; }); }
+  else T = M.merge(prev, Object.assign({}, T, prev.e ? { e: prev.e } : {}));
+  T = M.tidy(T, day()); const L = local();
+  if (replace) Object.keys(L).forEach(k => { localStorage.removeItem(k); L[k] = null; });
+  const W = M.write(T, L, prev, day()); Object.keys(W).forEach(k => localStorage.setItem(k, W[k]));
+  S = T; put(K.st, S); raw = ""; others = null; seq++; meta.dirty = true; put(K.meta, meta);
+  $("imp").hidden = $("shade").hidden = true; openHub(frame.srcdoc, deckOpen()); sync();
+}
+$("shImp").onclick = pickImport; $("impFile").onchange = e => readImport(e.target.files[0]);
+$("imRep").onclick = () => doImport(true); $("imMix").onclick = () => doImport(false); $("imNo").onclick = () => { pack = null; $("imp").hidden = $("shade").hidden = true; };
+
 /* ---------- log in / open / log out ---------- */
-function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { if (inDeck) frame.contentWindow.openDeck("n5"); line(); setTimeout(line, 600); }; $("deck").append(frame); }
+function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; if (inDeck) frame.contentWindow.openDeck("n5"); line(); setTimeout(line, 600); }; $("deck").append(frame); }
 const cache = () => caches.open("n5-deck");
 const path = () => "/storage/v1/object/decks/" + ses.uid + "/kanji-hub-online.html";
 function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("infoOut").hidden = !(o.pick || o.retry); }
@@ -192,7 +226,7 @@ async function logout() {
   if (meta.dirty && !confirm("Some changes on this device are not sent yet. Log out anyway and lose them?")) return;
   leaving = true; try { if (navigator.onLine) await call("/auth/v1/logout?scope=local", { method: "POST" }); } catch (e) {}
   if (frame) frame.remove(); await caches.delete("n5-deck");
-  Object.keys(localStorage).filter(k => k.startsWith("n5kanji_") || k === "study_days_v1" || [K.ses, K.st, K.meta].includes(k)).forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => k.startsWith("n5kanji_") || k === "study_days_v1" || k === "sync_before_import" || [K.ses, K.st, K.meta].includes(k)).forEach(k => localStorage.removeItem(k));
   location.reload();
 }
 $("shOut").onclick = $("infoOut").onclick = logout; $("retry").onclick = start;

@@ -93,7 +93,24 @@ with sync_playwright() as p:
     hub(ph).locator(".tile.n5").click(); ph.wait_for_timeout(500); inner(ph).locator(".b-nav .b-ib").first.click(); ph.wait_for_timeout(500); ok("back arrow: deck to main page", not hub(ph).locator("#deckLayer.show").count())
     review(tb, [13]); tb.wait_for_timeout(5500); ph.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); ph.wait_for_timeout(3000)
     ok("main page takes new data and stays the main page", ls(ph, "n5kanji_srs_sched_v1") == ls(tb, "n5kanji_srs_sched_v1") and not hub(ph).locator("#deckLayer.show").count())
-    t2 = C1.new_page(); t2.goto("http://localhost:8801/"); t2.wait_for_timeout(800); ready(t2); ok("a second window takes over, the first one stops", "another window" in ph.inner_text("#infoTxt") and ph.locator("iframe").count() == 0 and len(ls(t2, "n5kanji_tags_v1")) == 21)
+    # import a backup of the offline hub: 60 known cards, one of them (13) reviewed longer ago than here
+    import datetime
+    dd = lambda n: (datetime.date.today() + datetime.timedelta(n)).isoformat()
+    json.dump({"app": "kanji-hub", "v": 1, "exported": dd(-1) + "T10:00:00Z", "data": {"n5kanji_tags_v1": json.dumps({f"n5-{i+1}": "known" for i in range(60)}), "n5kanji_srs_sched_v1": json.dumps({i: {"s": 5, "d": dd(9)} for i in range(60)}),
+        "n5kanji_srs_reviewed_v1": json.dumps({i: dd(-6) for i in range(60)}), "n4kanji_tags_v1": "{}", "kanjihub_plan_v1": "{}", "n5kanji_srs_cap_v1": "5"}}, open("/tmp/backup.json", "w"))
+    def bring(btn, shot=None):
+        hub(ph).locator(".kh-gear").click(); ph.wait_for_timeout(300)
+        with ph.expect_file_chooser() as fc: hub(ph).locator("#khSetImport").click()
+        fc.value.set_files("/tmp/backup.json"); ph.wait_for_selector("#imp", state="visible"); ph.wait_for_timeout(200)
+        if shot: ph.screenshot(path=shot)
+        ph.click(btn); ph.wait_for_timeout(5500); tb.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); tb.wait_for_timeout(3500)
+    keep13 = ls(ph, "n5kanji_srs_sched_v1")["13"]; bring("#imMix", "/tmp/import.png")
+    sp, st = ls(ph, "n5kanji_srs_sched_v1"), ls(tb, "n5kanji_srs_sched_v1")
+    ok("import from the hub's settings, combined: on both devices", len(ls(tb, "n5kanji_tags_v1")) == 60 and sp == st and st["30"]["s"] == 5 and sp["13"] == keep13 and "n4kanji_tags_v1" not in str(ph.evaluate("Object.keys(localStorage)")))
+    bring("#imRep"); sp, st = ls(ph, "n5kanji_srs_sched_v1"), ls(tb, "n5kanji_srs_sched_v1")
+    ok("import, replaced: both devices equal the backup", len(ls(tb, "n5kanji_tags_v1")) == 60 and sp == st and sp["13"]["s"] == 5 and "60 / 103" in hub(ph).locator(".tile.n5").inner_text())
+    json.dump({"x": 1}, open("/tmp/bad.json", "w")); ph.set_input_files("#impFile", "/tmp/bad.json"); ph.wait_for_selector("#imp", state="visible"); ok("wrong file: " + ph.inner_text("#imT"), not ph.is_visible("#imRep")); ph.click("#imNo")
+    t2 = C1.new_page(); t2.goto("http://localhost:8801/"); t2.wait_for_timeout(800); ready(t2); ok("a second window takes over, the first one stops", "another window" in ph.inner_text("#infoTxt") and ph.locator("iframe").count() == 0 and len(ls(t2, "n5kanji_tags_v1")) == 60)
     ph.click("#retry"); ready(ph); ok("...and can take it back", "another window" in t2.inner_text("#infoTxt"))
     tb.go_back(); tb.wait_for_timeout(500); tb.screenshot(path="/tmp/tablet.png"); ok("no page errors " + str(errs[:3]), not errs)
 print("FAILED:" if FAIL else "ALL OK", FAIL or "")

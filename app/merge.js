@@ -7,6 +7,8 @@
    - Logs (review history, misses, quiz runs) keep the entries of both devices. Miss counts: each device counts its own
      misses ("ln|card|device"), the total is the sum.
    - A saved key that is missing on a device is NOT a deletion. An empty device never wipes anything.
+   - Import: "replace" starts a new epoch (e). A state with an older epoch loses as a whole, so every device takes the backup.
+     "combine" merges the backup like one more device: the newer real review of each card wins.
    - The deck's own keys, ids and data format never change. Card ids are "n5-<index + 1>". */
 (function (root) {
   const P = "n5kanji_", N = 103;
@@ -46,9 +48,10 @@
   /* ---- items ---- */
   const wins = (a, b) => !b || a[2] > b[2] || (a[2] === b[2] && (a[1] > b[1] || (a[1] === b[1] && canon(a[0]) > canon(b[0]))));
   function merge(A, B) {
+    if ((A.e || 0) !== (B.e || 0)) return (A.e || 0) > (B.e || 0) ? A : B;
     const u = Object.assign({}, A.u);
     Object.keys(B.u || {}).forEach(k => { if (wins(B.u[k], u[k])) u[k] = B.u[k]; });
-    return Object.assign({ v: 1, u }, logs(A, B));
+    return Object.assign({ v: 1, u }, A.e ? { e: A.e } : {}, logs(A, B));
   }
   const live = (S, pre) => Object.keys(S.u).filter(k => k.startsWith(pre + "|") && S.u[k][0] !== null).map(k => [k.slice(pre.length + 1), S.u[k][0], S.u[k][1]]);
   const missSum = (S, i) => live(S, "ln|" + i).reduce((n, x) => n + x[1], 0);
@@ -136,5 +139,14 @@
     Object.keys(S.act).forEach(d => { if (d >= cutA) act[d] = S.act[d]; });
     return Object.assign({}, S, { u, act });
   }
-  root.N5Merge = { KEYS, empty, diff, merge, write, tidy, eq };
+  /* Backup file → state. made = when it was exported (ms). A study plan's own card limits are left out: no plan online. */
+  function fromBackup(data, made) {
+    const L = {}; KEYS.forEach(k => { L[k] = typeof data[k] === "string" ? data[k] : null; });
+    if (data.kanjihub_plan_v1) L[P + "srs_cap_v1"] = L[P + "srs_daily_v1"] = null;
+    const S = diff(empty(), L, made, "backup", true, 0).S;
+    Object.keys(S.u).forEach(k => { if (k.startsWith("ln|")) S.u[k] = [S.u[k][0], made, 0]; });
+    return S;
+  }
+  const known = S => live(S, "card").filter(x => x[1].g === "known").length;
+  root.N5Merge = { fromBackup, known, KEYS, empty, diff, merge, write, tidy, eq };
 })(typeof window !== "undefined" ? window : globalThis);
