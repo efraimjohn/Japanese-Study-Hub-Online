@@ -6,6 +6,7 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 | Date | What | Note |
 |---|---|---|
+| 2026-12-23 | Wide layouts: online only | Owner tried them on the tablet and likes them, landscape most. The offline hubs stay without them (rule in PROJECT_INSTRUCTIONS.md) |
 | 2026-12-23 | Tablet and PC layouts | New `app/wide.js`: full-width rows, 3 decks across in landscape, bigger kanji, review fills the screen, all other screens on the same edges; keyboard on PC (1-4, Enter, Space, arrows, Esc) and double-click opens a card. Off on phones. Menu page: "Coming later" is a row of three. No new hub file needed |
 | 2026-12-23 | Upload fix | Uploading a new hub file seemed to do nothing: the storage kept returning the old copy of an overwritten file. Now each version has its own file name in the storage, the uploading device uses the file directly, and every failure says why |
 | 2026-12-23 | N4 + N3 kanji, study plan | All three decks sync with the same rules, one deck at a time. Import takes every deck in the backup. Owner's own N5 import worked. The hub file is version 2: uploaded once more, other devices fetch it by themselves |
@@ -22,10 +23,10 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 - Owner: use N5 online for about a week (offline days, both devices), then decide on more decks. Agreed idea: one hub at a time, the offline repo stays the main source.
 - Idea, not agreed: reword "Today 25" in the study plan (it is the daily limit, the bar above it shows only what is planned).
-- Offer: the same wide layouts for the offline hub.
 - Vocab, grammar and reading hubs: stand-in tiles for now. Each needs its own sync rules; one hub at a time.
 
 ## Known limits
 
+- Difference from the offline hubs: the tablet and PC layouts and the PC keyboard shortcuts are only here.
 - Supabase pauses a free project after about a week of low activity and the free plan has no backups. The site keeps working from the browser; resume the project on supabase.com.
 - An import keeps a copy of the old progress in that browser (`sync_before_import`), but there is no undo button yet.
