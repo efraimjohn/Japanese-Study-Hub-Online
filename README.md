@@ -8,7 +8,7 @@ README design rules (keep across chats/AIs), same pattern as the offline Japanes
 
 # Japanese Study Hub Online
 
-My phone-first Japanese study hubs as a website: log in, study, and your progress follows you from phone to tablet. Works offline after the first visit.
+A phone-first Japanese study hubs as a website: log in, study, and your progress follows you from phone to tablet. Works offline after the first visit.
 
 <p align="center">
 <img src="docs/screenshots/login.jpg" width="150">
