@@ -25,7 +25,7 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 .btn{display:block;width:100%;min-height:50px;padding:12px;margin-top:10px;font:inherit;font-weight:700;border-radius:6px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;text-align:center}.btn.alt{background:var(--card);color:var(--navy)}.btn:disabled{opacity:.55}
 .msg{margin:12px 0 0;font-weight:600;min-height:1.3em}p{line-height:1.45;margin:0 0 12px}
 #shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}#sheet,.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-radius:16px 16px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}#sheet h2,.sheet h2{margin:0 0 8px;font-size:1.25rem}
-#menu{max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 16px 30px}@media(min-width:700px){#menu{max-width:860px}#hubs{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+#menu{max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 16px 30px}
 .mh{display:flex;align-items:center;gap:10px;height:60px}.mh img{width:32px;height:32px}.mh h1{flex:1;margin:0;font-size:18px;font-weight:800;line-height:1.2}.ib{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:inherit;cursor:pointer}.ib svg{width:22px;height:22px}
 .ln{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 2px;border:0;background:none;font:inherit;font-size:15px;color:var(--mut);text-align:left;cursor:pointer}.ln b{color:var(--navy)}
 .lbl{font-size:15px;font-weight:800;margin:10px 2px 8px}.hub{display:block;width:100%;font:inherit;color:inherit;text-align:left}.r{display:flex;align-items:center;gap:12px}
@@ -35,6 +35,8 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 .p{display:flex;align-items:center;gap:10px;margin-top:12px}.p span{width:67px;font-size:13.1px;font-weight:800;color:#66707c}.p u{flex:1;height:5px;border-radius:9px;background:#dfe3e6;overflow:hidden}.p i{display:block;height:100%;background:repeating-linear-gradient(90deg,#1b8a4c 0 10px,transparent 10px 13px)}.p b{width:45px;text-align:right;font-size:14px;font-weight:800;color:#1b8a4c}
 .lg{flex:none;display:grid;place-items:center;width:48px;height:48px;font-size:25px;font-weight:800;color:#fff;border-radius:5px;transform:rotate(-4deg)}.lg.kanji{border-radius:50%;transform:none;background:#1b8a4c}.lg.vocab{background:#26241f}.lg.grammar,.lg.reading{background:#c0392b}
 .few{padding:4px 16px}.few .hub{padding:10px 0}.few .hub+.hub{border-top:1px dashed #c9c2a8}.few .lg{width:34px;height:34px;font-size:18px;border-radius:4px}.few .t{font-size:16px}
+/* tablet + PC (rules: app/wide.js): full-width rows, equal columns */
+@media(min-width:700px) and (min-height:480px){#menu{max-width:1240px;padding-left:28px;padding-right:28px}.few{display:grid;grid-template-columns:repeat(3,1fr);column-gap:32px}.few .hub+.hub{border-top:0}button.hub{padding:18px 22px}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -56,7 +58,8 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 <div id="sheet" role="dialog" aria-label="Sync" hidden><h2 id="shT"></h2><p id="shD"></p>
   <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><button class="btn alt" id="shOut">Log out</button><button class="btn alt" id="shClose">Close</button></div>
 <script src="app/config.js"></script>
-<script src="app/merge.js?v=8"></script><!-- ?v = the number in sw.js: a new page must never run with an old saved merge.js -->
+<script src="app/wide.js?v=9"></script>
+<script src="app/merge.js?v=9"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
 <script>
 /* FLOW: every change is saved in the browser first (the deck's own localStorage), then sent to the database.
    Offline = browser only; when the internet is back it syncs by itself. Each device writes only its own row. */
@@ -235,7 +238,7 @@ $("shImp").onclick = pickImport; $("impFile").onchange = e => readImport(e.targe
 $("imRep").onclick = () => doImport(true); $("imMix").onclick = () => doImport(false); $("imNo").onclick = () => { pack = null; $("imp").hidden = $("shade").hidden = true; };
 
 /* ---------- log in / open / log out ---------- */
-function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); }
+function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); WIDE.attach(frame); }
 const cache = () => caches.open("n5-deck");
 
 function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("retry").onclick = o.retry || null; $("infoOut").hidden = !(o.pick || o.retry); }

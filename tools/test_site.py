@@ -130,9 +130,24 @@ with sync_playwright() as p:
     tb.goto("http://localhost:8801/"); tb.wait_for_selector("#menu", state="visible"); tb.wait_for_timeout(800); tb.screenshot(path="/tmp/menu-tablet.png"); ready(tb)
     t2 = C1.new_page(); t2.goto("http://localhost:8801/"); t2.wait_for_timeout(800); ready(t2); ok("a second window takes over, the first one stops", "another window" in ph.inner_text("#infoTxt") and ph.locator("iframe").count() == 0 and len(ls(t2, "n5kanji_tags_v1")) == 60)
     ph.click("#retry"); ready(ph); ok("...and can take it back", "another window" in t2.inner_text("#infoTxt"))
-    tb.go_back(); tb.wait_for_timeout(500); tb.screenshot(path="/tmp/tablet.png"); ok("no page errors " + str(errs[:3]), not errs)
+    # wide layouts (app/wide.js): off on phones, one column in portrait, equal columns in landscape and on PC, keyboard
+    xs = lambda f, q: f.evaluate("q=>[...document.querySelectorAll(q)].filter(e=>e.offsetWidth).map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.width)]})", q)
+    ok("phone: no wide styles at all", not hub(ph).locator("#wideCss").count() and not inner(ph).locator("#wideCss").count())
+    if hub(tb).locator("#deckLayer.show").count(): tb.go_back(); tb.wait_for_timeout(600)
+    hf = lambda g: [f for f in g.frames if f.parent_frame == g.main_frame][-1]
+    ok("tablet portrait: decks in one column, 28px edges", xs(hf(tb), "#tiles .tile") == [[28, 764]] * 3 and xs(hf(tb), ".sp-tile") == [[28, 764]]); tb.screenshot(path="/tmp/tablet.png")
+    tb.set_viewport_size({"width": 1180, "height": 820}); tb.wait_for_timeout(500); t = xs(hf(tb), "#tiles .tile"); pl = xs(hf(tb), ".sp-tile")[0]
+    ok(f"turned to landscape: 3 equal decks under the plan {t}", len({w for _, w in t}) <= 2 and max(w for _, w in t) - min(w for _, w in t) <= 1 and t[0][0] == pl[0] == 28 and abs(t[2][0] + t[2][1] - 1152) <= 1 and hf(tb).evaluate("document.querySelector('.sp-ch').getAttribute('viewBox').split(' ')[2]*1 === Math.round(document.querySelector('.sp-ch').clientWidth)"))
+    tb.screenshot(path="/tmp/tablet-land.png"); C3, pc = device(1440, 900); login(pc); ready(pc); f = fr(pc); pc.screenshot(path="/tmp/pc.png")
+    pc.evaluate("document.activeElement.blur()"); f.evaluate("openStudy('all',null)"); K = lambda *k: [(pc.keyboard.press(x), pc.wait_for_timeout(80)) for x in k]
+    K("ArrowRight", "ArrowDown", "Space"); i = f.evaluate("pos"); ok(f"keys in the grid: arrows and flip ({i})", i == 10 and f.evaluate("document.querySelectorAll('#kgrid .flipped').length") == 1)
+    K("Enter"); a1 = f.evaluate("layoutMode"); K("ArrowRight", "Space"); ok("keys on a card: opened, next, details", a1 == "card" and f.evaluate("pos") == 11 and f.evaluate("document.getElementById('explain').classList.contains('show')"))
+    K("Escape"); pc.wait_for_timeout(400); ok("Esc goes back", f.evaluate("document.getElementById('homeScreen').classList.contains('active')"))
+    f.evaluate("()=>{for(let i=0;i<4;i++){tagState[i]='known';srsReviewed[i]=srsAddDays(srsTodayStr(),-1);srsSched[i]={s:0,d:srsTodayStr()}}srsQueue=[0,1,2,3];saveTags();saveSrs();activeReview=true;srsFinished=false;examAnswered=false;examOpts=[];srsSession={id:'t',label:'t',total:4,seen:new Set(),kind:'review'};visible=[0,1,2,3];pos=0;layoutMode='card';hideAllScreens();document.getElementById('studyScreen').classList.add('active');render()}"); pc.wait_for_timeout(500)
+    ex = f.evaluate("!!document.querySelector('.exam-opt')"); K("2"); a1 = f.evaluate("examAnswered"); K("Enter"); pc.wait_for_timeout(300); ok("review by keyboard: 2 answers, Enter goes on", ex and a1 and f.evaluate("pos") == 1 and not f.evaluate("examAnswered"))
+    ok("no page errors " + str(errs[:3]), not errs)
 print("FAILED:" if FAIL else "ALL OK", FAIL or "")
 if "--screenshots" in sys.argv and not FAIL:
     from PIL import Image
-    for a, z in (("login", "login"), ("menu", "main-page"), ("hub", "kanji-hub"), ("phone", "n5-kanji")):
+    for a, z in (("login", "login"), ("menu", "main-page"), ("hub", "kanji-hub"), ("phone", "n5-kanji"), ("tablet-land", "tablet-landscape"), ("tablet", "tablet-portrait"), ("pc", "pc-deck-home")):
         Image.open(f"/tmp/{a}.png").convert("RGB").save(SITE / "docs/screenshots" / (z + ".jpg"), quality=78)

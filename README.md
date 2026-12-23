@@ -2,7 +2,7 @@
 README design rules (keep across chats/AIs), same pattern as the offline Japanese-Study-Hubs repo:
 - Order broad → specific: what it is, screenshots, quick start, hubs, how sync works, credits, repo layout. Maintainer notes live in CONTRIBUTING.md, AI rules in AGENTS.md.
 - Adding a hub or deck = add its table row and screenshot.
-- Screenshots: docs/screenshots/<name>.jpg, 390x844 @2x, retake with tools/test_site.py --screenshots. Never show study content (this repo is public).
+- Screenshots: docs/screenshots/<name>.jpg, phone 390x844 @2x, tablet 820x1180 and 1180x820, retake with tools/test_site.py --screenshots. Never show study content (this repo is public).
 - No badges/license/changelog: personal repo; docs/STATUS.md is the change log.
 -->
 
@@ -15,6 +15,8 @@ A phone-first Japanese study hubs as a website: log in, study, and your progress
 <img src="docs/screenshots/main-page.jpg" width="150">
 <img src="docs/screenshots/kanji-hub.jpg" width="150">
 <img src="docs/screenshots/n5-kanji.jpg" width="150">
+<img src="docs/screenshots/tablet-portrait.jpg" width="225">
+<img src="docs/screenshots/tablet-landscape.jpg" width="467">
 </p>
 
 > This repo is public, the study content isn't. It holds only the page around the hubs: login, sync and offline support. The decks and all progress sit in a private database that only the logged-in owner can read.
@@ -59,7 +61,7 @@ Personal study project, not for redistribution. Each hub has its own References 
 | Path | What's there |
 |---|---|
 | [`index.html`](index.html), [`sw.js`](sw.js) | The site and its offline support. In the root because GitHub Pages serves it from there |
-| [`app/`](app/) | Code the site loads: [`merge.js`](app/merge.js) (the sync rules) and [`config.js`](app/config.js) (project URL + publishable key, both public by design), the app manifest and icons |
+| [`app/`](app/) | Code the site loads: [`merge.js`](app/merge.js) (the sync rules), [`wide.js`](app/wide.js) (tablet and PC layouts, keyboard) and [`config.js`](app/config.js) (project URL + publishable key, both public by design), the app manifest and icons |
 | [`docs/`](docs/) | [Project rules](docs/PROJECT_INSTRUCTIONS.md), [status and to-do](docs/STATUS.md), screenshots |
 | [`src/`](src/) | Database setup and the script that prepares the private hub file, see [`src/README.md`](src/README.md) |
 | [`tools/`](tools/) | Tests (`test_merge.mjs`, `test_site.py`) |
