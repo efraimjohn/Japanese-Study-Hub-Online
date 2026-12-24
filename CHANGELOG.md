@@ -1,0 +1,21 @@
+# What's new
+
+The one source for the release notes on the site (Settings > About, on the main page and in the kanji hub).
+
+- Newest date first; the newest date is the version (2026-12-24 shows as 2026.12.24). A second update on the same day is `### 2026-12-24.2`.
+- Plain words, one short line each, what the owner will notice. Public repo: no study content. Technical notes stay in `docs/STATUS.md`.
+- After editing: `python3 tools/changelog.py` writes `app/about.js`. Raise the `?v=` numbers too (see `CONTRIBUTING.md`).
+
+## site
+
+### 2026-12-24
+- Settings has an About section with the version and what's new
+- References moved to About in each deck's settings
+
+### 2026-12-23
+- First version: log in, study, and your progress follows you between devices, also after studying offline
+- N5, N4 and N3 kanji with the study plan
+- Main page with all the hubs, and a new app icon
+- Install it as an app
+- Import a backup from the offline hub
+- Layouts for tablet and PC, with keyboard shortcuts on PC

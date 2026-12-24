@@ -16,6 +16,8 @@ Instructions for AI assistants (Claude, Grok, Codex, …) working in this repo.
 - **Works offline**, no external libraries.
 - **Mock first** for any UI or look change, then wait for the owner's pick.
 - **N3 deck changes reach the N3 plan**, which lives in the offline repo (rule in `docs/PROJECT_INSTRUCTIONS.md`).
+- **Offline is the real version; online follows.** Offline hub updates come here too. The other way round, ask the owner first.
+- **Release notes:** a change the owner can notice gets a line in `CHANGELOG.md`; then run `python3 tools/changelog.py`.
 - **Keep the offline repo clean.** Nothing from this project goes into `Japanese-Study-Hubs`; it is only read from.
 
 ## Map

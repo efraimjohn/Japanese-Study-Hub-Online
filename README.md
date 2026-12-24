@@ -3,7 +3,7 @@ README design rules (keep across chats/AIs), same pattern as the offline Japanes
 - Order broad → specific: what it is, screenshots, quick start, hubs, how sync works, credits, repo layout. Maintainer notes live in CONTRIBUTING.md, AI rules in AGENTS.md.
 - Adding a hub or deck = add its table row and screenshot.
 - Screenshots: docs/screenshots/<name>.jpg, phone 390x844 @2x, tablet 820x1180 and 1180x820, retake with tools/test_site.py --screenshots. Never show study content (this repo is public).
-- No badges/license/changelog: personal repo; docs/STATUS.md is the change log.
+- No badges/license: personal repo. CHANGELOG.md = release notes shown on the site; docs/STATUS.md = technical log.
 -->
 
 # Japanese Study Hub Online

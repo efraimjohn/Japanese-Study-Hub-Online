@@ -37,6 +37,8 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 .few{padding:4px 16px}.few .hub{padding:10px 0}.few .hub+.hub{border-top:1px dashed #c9c2a8}.few .lg{width:34px;height:34px;font-size:18px;border-radius:4px}.few .t{font-size:16px}
 /* tablet + PC (rules: app/wide.js): full-width rows, equal columns */
 @media(min-width:700px) and (min-height:480px){#menu{max-width:1240px;padding-left:28px;padding-right:28px}.few{display:grid;grid-template-columns:repeat(3,1fr);column-gap:32px}.few .hub+.hub{border-top:0}button.hub{padding:18px 22px}}
+#sheet,.sheet{max-height:90vh;overflow:auto}.ab{border:1px solid var(--bd);border-radius:6px}.ab>*{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 14px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left}.ab>*+*{border-top:1px solid var(--bd);cursor:pointer}.ab span{color:var(--mut)}
+#newsL h3{margin:0;padding-top:12px;border-top:1px solid var(--bd);font-size:15px;font-weight:800}#newsL ul{margin:4px 0 12px;padding-left:20px;font-size:15px;line-height:1.45}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -56,10 +58,12 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
   <button class="btn" id="imMix">Combine both</button><button class="btn alt" id="imRep">Replace my progress</button><button class="btn alt" id="imNo">Cancel</button></div>
 <input type="file" id="impFile" accept=".json,application/json" hidden>
 <div id="sheet" role="dialog" aria-label="Sync" hidden><h2 id="shT"></h2><p id="shD"></p>
-  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><button class="btn alt" id="shOut">Log out</button><button class="btn alt" id="shClose">Close</button></div>
+  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><button class="btn alt" id="shOut">Log out</button><div class="lbl" style="margin-top:18px">About</div><div class="ab"><div>Version<span id="abV"></span></div><button type="button" id="abN">What's new<span aria-hidden="true">›</span></button></div><button class="btn alt" id="shClose">Close</button></div>
+<div id="news" class="sheet" role="dialog" aria-label="What's new" hidden><h2>What's new</h2><div id="newsL"></div><button class="btn" id="newsOk">Done</button></div>
 <script src="app/config.js"></script>
-<script src="app/wide.js?v=9"></script>
-<script src="app/merge.js?v=9"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
+<script src="app/wide.js?v=10"></script>
+<script src="app/about.js?v=10"></script>
+<script src="app/merge.js?v=10"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
 <script>
 /* FLOW: every change is saved in the browser first (the deck's own localStorage), then sent to the database.
    Offline = browser only; when the internet is back it syncs by itself. Each device writes only its own row. */
@@ -113,7 +117,7 @@ const hubDoc = () => frame.contentDocument;
 const deckDoc = () => { const f = hubDoc().querySelector("#deckLayer iframe.show"); return f && f.contentDocument; };
 const deckOpen = () => hubDoc().getElementById("deckLayer").classList.contains("show") && frame.contentWindow.eval("openKey");   // n5, n4, n3 or nothing
 function atHome() {             // only the main page or the deck's home screen, nothing open on top of it
-  if (!$("sheet").hidden || !$("imp").hidden) return false;
+  if (!$("sheet").hidden || !$("imp").hidden || !$("news").hidden) return false;
   if (!frame || cur !== "deck") return true;
   try { const w = innerWidth / 2, at = (d, ok) => [.35, .6, .9].every(y => ok(d.elementFromPoint(w, innerHeight * y)));
     if (!deckOpen()) { const d = hubDoc(), h = d.getElementById("hub"); return at(d, e => !e || e === d.body || e === d.documentElement || e.id === "khArt" || h.contains(e)); }
@@ -205,8 +209,10 @@ async function openKanji(there) {
   }
   if (history.state && !frame) { show("deck"); openHub(html); }
 }
-function sheet(on) { $("sheet").hidden = $("shade").hidden = !on; if (on) line(); else apply(); }
+function sheet(on) { $("news").hidden = true; $("sheet").hidden = $("shade").hidden = !on; if (on) line(); else apply(); }
 $("shade").onclick = $("shClose").onclick = () => { $("imp").hidden = true; sheet(false); };
+$("abV").textContent = ABOUT.version; $("newsL").innerHTML = ABOUT.list();   // About: src/about-site.js
+$("abN").onclick = () => { $("sheet").hidden = true; $("news").hidden = false; $("news").scrollTop = 0; }; $("newsOk").onclick = () => sheet(true);
 $("shSync").onclick = async () => { $("shSync").disabled = true; await sync(); $("shSync").disabled = false; };
 $("shBack").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "japanese-study-hub-online", v: 1, exported: new Date().toISOString(), data: local(), state: S }, null, 1)], { type: "application/json" })); a.download = "kanji-hub-online-" + day() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 
@@ -238,7 +244,7 @@ $("shImp").onclick = pickImport; $("impFile").onchange = e => readImport(e.targe
 $("imRep").onclick = () => doImport(true); $("imMix").onclick = () => doImport(false); $("imNo").onclick = () => { pack = null; $("imp").hidden = $("shade").hidden = true; };
 
 /* ---------- log in / open / log out ---------- */
-function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); WIDE.attach(frame); }
+function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; ABOUT.attach(w); if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); WIDE.attach(frame); }
 const cache = () => caches.open("n5-deck");
 
 function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("retry").onclick = o.retry || null; $("infoOut").hidden = !(o.pick || o.retry); }

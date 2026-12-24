@@ -145,6 +145,18 @@ with sync_playwright() as p:
     K("Escape"); pc.wait_for_timeout(400); ok("Esc goes back", f.evaluate("document.getElementById('homeScreen').classList.contains('active')"))
     f.evaluate("()=>{for(let i=0;i<4;i++){tagState[i]='known';srsReviewed[i]=srsAddDays(srsTodayStr(),-1);srsSched[i]={s:0,d:srsTodayStr()}}srsQueue=[0,1,2,3];saveTags();saveSrs();activeReview=true;srsFinished=false;examAnswered=false;examOpts=[];srsSession={id:'t',label:'t',total:4,seen:new Set(),kind:'review'};visible=[0,1,2,3];pos=0;layoutMode='card';hideAllScreens();document.getElementById('studyScreen').classList.add('active');render()}"); pc.wait_for_timeout(500)
     ex = f.evaluate("!!document.querySelector('.exam-opt')"); K("2"); a1 = f.evaluate("examAnswered"); K("Enter"); pc.wait_for_timeout(300); ok("review by keyboard: 2 answers, Enter goes on", ex and a1 and f.evaluate("pos") == 1 and not f.evaluate("examAnswered"))
+    # About: main page, hub settings, each deck
+    if hub(ph).locator("#deckLayer.show").count(): ph.go_back(); ph.wait_for_timeout(600)
+    V = ph.evaluate("ABOUT.version"); hub(ph).locator(".kh-gear").click(); ph.wait_for_timeout(300); a1 = V in hub(ph).locator(".ab").inner_text() and hub(ph).locator(".ab").count() == 1
+    hub(ph).locator(".ab button").click(); ph.wait_for_timeout(300); ok("hub settings: version, What's new with the site's notes", a1 and "log in, study" in hub(ph).locator("#abSheet").inner_text()); ph.screenshot(path="/tmp/ab-hub.png")
+    hub(ph).locator("#abSheet .kh-done").click(); hub(ph).locator("#khSheet .kh-done[data-kh=close]").last.click(); r = []
+    for k in ("n3", "n4", "n5"):
+        hub(ph).locator(".tile." + k).click(); inner(ph).locator("#syncLine").wait_for(); ph.wait_for_timeout(700); inner(ph).locator('[aria-label="Study settings"]:visible').first.click(); ph.wait_for_timeout(300)
+        r += [not inner(ph).locator("#homeScreen .foot").count(), inner(ph).locator("#abRef").count() == 1, inner(ph).locator("#goalSheetBg .goal-sheet").evaluate("e=>e.lastElementChild.previousElementSibling.id") == "abDeck"]
+        inner(ph).locator("#abRef").scroll_into_view_if_needed(); ph.screenshot(path="/tmp/ab-deck.png"); inner(ph).locator("#abRef").click(); r.append(inner(ph).locator("#refScreen.active").count() == 1); ph.go_back(); ph.wait_for_timeout(600)
+    ok(f"decks: References in the settings only {r}", all(r)); hub(ph).locator("#toMenu").click(); ph.wait_for_timeout(700)
+    ph.click("#gear"); ph.wait_for_timeout(200); ph.screenshot(path="/tmp/ab-menu.png"); a1 = V == ph.inner_text("#abV"); ph.click("#abN"); ph.wait_for_timeout(200); ph.screenshot(path="/tmp/ab-news.png"); a1 = a1 and ph.is_visible("#news") and not ph.is_visible("#sheet")
+    ph.click("#newsOk"); a1 = a1 and ph.is_visible("#sheet"); ph.click("#shClose"); ok("main page settings: About and back", a1 and not ph.is_visible("#sheet") and not ph.is_visible("#shade"))
     ok("no page errors " + str(errs[:3]), not errs)
 print("FAILED:" if FAIL else "ALL OK", FAIL or "")
 if "--screenshots" in sys.argv and not FAIL:

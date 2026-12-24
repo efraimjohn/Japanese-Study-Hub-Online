@@ -1,6 +1,6 @@
-// Raise V with every change, and the ?v= of merge.js and wide.js here and in index.html with it.
+// Raise V with every change, and the ?v= of merge.js, wide.js and about.js here and in index.html with it.
 // Offline shell: network first (3 s), then the saved copy. Never touches Supabase requests or the deck.
-const V = "n5-shell-9", FILES = ["./", "app/config.js", "app/merge.js?v=9", "app/wide.js?v=9", "app/manifest.webmanifest", "app/icons/study-hub-192.png"];
+const V = "n5-shell-10", FILES = ["./", "app/config.js", "app/merge.js?v=10", "app/wide.js?v=10", "app/about.js?v=10", "app/manifest.webmanifest", "app/icons/study-hub-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("n5-shell-") && k !== V).map(k => caches.delete(k)))).then(() => clients.claim())));
 self.addEventListener("fetch", e => {
