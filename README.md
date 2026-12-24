@@ -14,6 +14,7 @@ A phone-first Japanese study hubs as a website: log in, study, and your progress
 <img src="docs/screenshots/login.jpg" width="150">
 <img src="docs/screenshots/main-page.jpg" width="150">
 <img src="docs/screenshots/kanji-hub.jpg" width="150">
+<img src="docs/screenshots/vocab-hub.jpg" width="150">
 <img src="docs/screenshots/n5-kanji.jpg" width="150">
 <img src="docs/screenshots/tablet-portrait.jpg" width="225">
 <img src="docs/screenshots/tablet-landscape.jpg" width="467">
@@ -35,7 +36,7 @@ A phone-first Japanese study hubs as a website: log in, study, and your progress
 | Hub | Decks online | Status |
 |---|---|---|
 | Kanji | N5 (103), N4 (182), N3 (344) + study plan | Live |
-| Vocabulary | none yet | Stand-in tile |
+| Vocabulary | N5 (627), N4 (630), N3 (1,598) + study plan | Live |
 | Grammar | none yet | Stand-in tile |
 | Reading | none yet | Stand-in tile |
 

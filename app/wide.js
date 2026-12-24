@@ -6,6 +6,7 @@
    - Kanji page: study plan alone on its row, then the decks: 3 across from 1000px, one column below that.
    - Deck home from 1000px: Today · Mastery + Daily Review · topics + All Cards + Insights. Below 1000px one column.
    - No split views, no side menu (maybe on PC once a second hub is online), at most 3 columns of tiles.
+   - Main page: the online hubs side by side from 1000px. Vocabulary uses the same rules; only the word sizes differ (class w-voc).
    - One edge: 28px gutter, content at most 1184px; card and review 760px, with their counters on the same edge.
    - Kanji in the grid about 45% of the cell. The review question is stronger than "Last reviewed".
    - Changed the hub's markup? Check the class names used here. */
@@ -91,6 +92,11 @@ const DECK = `
 @media(min-width:1000px) and (max-height:760px){#studyScreen.exam-mode .card{padding-top:16px!important;padding-bottom:16px!important}#studyScreen:not(.exam-mode) .headword.hw-s1{font-size:64px!important}#studyScreen:not(.exam-mode) #explain{zoom:1}
 #studyScreen.exam-mode .exam-kj:not(.rc-meaning){font-size:110px!important}#studyScreen.exam-mode .exam-opts{margin-top:24px!important}}
 @media(min-width:1000px) and (min-height:851px){#studyScreen.exam-mode .card{max-height:660px;align-self:flex-start!important}#studyScreen.exam-mode .card.w-done{max-height:none}}
+/* vocabulary: words, not single kanji. Grid = the phone's shape, bigger; long words get smaller (fit(), below) */
+@media(min-width:700px){
+.w-voc .kgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:10px!important}.w-voc .kgrid button{min-height:76px}.w-voc .kgrid .flip-front{font-size:21px!important;line-height:1.25!important;padding:4px 8px!important;overflow-wrap:anywhere}.w-voc .kgrid .g-mean{font-size:15px!important}
+.w-voc #studyScreen.exam-mode #card .exam-kj:not(.rc-meaning){font-size:var(--fit,96px)!important;white-space:nowrap}
+}
 /* mouse and keyboard */
 [role=button]:focus-visible,button:focus-visible{outline:3px solid var(--accent)!important;outline-offset:2px}
 @media(hover:hover) and (pointer:fine){
@@ -119,6 +125,11 @@ function chart(d) {
   const lg = d.querySelectorAll("#hub .sp-lg>span"); if (lg[2]) lg[2].hidden = !s.querySelector('path[stroke-dasharray="1.5 4"]');   // no pace line yet: no legend for it
 }
 
+/* vocabulary review: the word as big as fits on one line, never bigger than a kanji card's */
+function fit(d) { const k = d.querySelector("#studyScreen.exam-mode .exam-kj:not(.rc-meaning)"); if (!k || !d.documentElement.classList.contains("w-voc")) return;
+  const c = k.cloneNode(true); c.querySelectorAll("rt,button,svg").forEach(x => x.remove()); const w = d.defaultView, t = c.textContent.trim(), n = [...t].reduce((a, c) => a + (c.charCodeAt(0) < 256 ? .6 : 1), 0) || 1, done = d.querySelector("#card.w-done");
+  const max = done ? 80 : w.innerWidth < 1000 ? 170 : w.innerHeight <= 760 ? 90 : 130; k.style.setProperty("--fit", Math.max(28, Math.min(max, Math.floor((d.getElementById("card").clientWidth - 130) / n))) + "px"); }
+
 /* Keyboard. Review and quiz: 1-4 answer, Enter or Space = next. Card: arrows, Space shows the details.
    Grid: arrows move, Space flips, Enter or double-click opens. Esc = back. Off while typing or while a sheet is open. */
 function key(e, deck) {
@@ -144,12 +155,12 @@ function key(e, deck) {
 }
 /* do fn as soon as the frame's page is there (before it is first seen), then again never */
 function when(f, id, fn) { let n = 0; (function look() { let d = null; try { d = f.contentDocument; } catch (e) {} if (d && d.body && d.getElementById(id)) return fn(d); if (f.isConnected && n++ < 900) requestAnimationFrame(look); })(); }
-function deckReady(d, deck) {
-  if (!css(d, "wideCss", DECK)) return; const w = d.defaultView; w.addEventListener("keydown", e => key(e, deck));
+function deckReady(d, deck, voc) {
+  if (!css(d, "wideCss", DECK)) return; const w = d.defaultView; if (voc) { d.documentElement.classList.add("w-voc"); w.addEventListener("resize", () => fit(d)); } w.addEventListener("keydown", e => key(e, deck));
   let mouse = false; d.addEventListener("pointerdown", e => { mouse = e.pointerType === "mouse"; }, true);
   d.addEventListener("dblclick", e => { const b = mouse && e.target.closest && e.target.closest("#kgrid button"); if (b) w.openFromGrid(+b.dataset.gi); });
   [["prev", "Previous (←)"], ["next", "Next (→)"]].forEach(([k, t]) => { const b = d.querySelector("#studyScreen .nav-edge." + k); if (b) b.title = t; });
-  const c = d.getElementById("card"); if (c) new MutationObserver(() => c.classList.toggle("w-done", !!c.querySelector(".exam-next"))).observe(c, { childList: true });
+  const c = d.getElementById("card"); if (c) new MutationObserver(() => { c.classList.toggle("w-done", !!c.querySelector(".exam-next")); fit(d); }).observe(c, { childList: true });
 }
 let top = null;                 // keys also work while the page around the hub has the focus
 addEventListener("keydown", e => { try { if (top) key(e, top); } catch (x) {} });
@@ -159,11 +170,11 @@ window.WIDE = {
     if (!on()) return;
     when(frame, "hub", d => {
       if (!css(d, "wideCss", HUB)) return; const w = d.defaultView, sp = d.getElementById("spWrap"), lay = d.getElementById("deckLayer");
-      const deck = () => { const f = lay.classList.contains("show") && lay.querySelector("iframe.show"); return f && f.contentDocument; };
+      const voc = frame.title === "Vocabulary"; const deck = () => { const f = lay.classList.contains("show") && lay.querySelector("iframe.show"); return f && f.contentDocument; };
       top = () => frame.isConnected && frame.offsetWidth ? deck() : null;
       const draw = () => { try { chart(d); } catch (e) {} }; draw(); w.addEventListener("resize", draw); if (sp) new MutationObserver(draw).observe(sp, { childList: true });
       w.addEventListener("keydown", e => key(e, deck));
-      const seen = () => lay.querySelectorAll("iframe").forEach(f => { if (f.dataset.wide) return; f.dataset.wide = 1; when(f, "homeScreen", x => deckReady(x, deck)); });
+      const seen = () => lay.querySelectorAll("iframe").forEach(f => { if (f.dataset.wide) return; f.dataset.wide = 1; when(f, "homeScreen", x => deckReady(x, deck, voc)); });
       seen(); new MutationObserver(seen).observe(lay, { childList: true });
     });
   }

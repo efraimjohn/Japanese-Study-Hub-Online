@@ -6,6 +6,7 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 | Date | What | Note |
 |---|---|---|
+| 2026-12-25 | Vocabulary hub | N5, N4, N3 words + study plan, same sync rules as kanji (`app/merge.js`), card order in `app/vocab-ids.js`; import takes vocab backups; two tiles side by side from 1000px; wide layouts fitted to words; lighter syncing. `?v=12`. **Waiting: the owner uploads `vocab-hub-online.html` once** and imports his vocab backup. Kanji needs no new file |
 | 2026-12-24 | Backup folder | Row in the kanji hub's Settings, same as offline (`src/backup-folder.js`). No new hub file needed; `?v=11` |
 | 2026-12-24 | About | Version + What's new (main page settings and hub Settings), References in each deck's settings. New `CHANGELOG.md`, `app/about.js`. No new hub file needed; `?v=10` |
 | 2026-12-23 | Wide layouts: online only | Owner tried them on the tablet and likes them, landscape most. The offline hubs stay without them (rule in PROJECT_INSTRUCTIONS.md) |
@@ -23,9 +24,8 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 ## To do
 
-- Owner: use N5 online for about a week (offline days, both devices), then decide on more decks. Agreed idea: one hub at a time, the offline repo stays the main source.
 - Idea, not agreed: reword "Today 25" in the study plan (it is the daily limit, the bar above it shows only what is planned).
-- Vocab, grammar and reading hubs: stand-in tiles for now. Each needs its own sync rules; one hub at a time.
+- Grammar and reading hubs: stand-in tiles for now (owner, 2026-12-25: later). Each needs its own sync rules; one hub at a time.
 
 ## Known limits
 

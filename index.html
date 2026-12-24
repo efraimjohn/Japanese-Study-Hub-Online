@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#1e2733">
 <!-- PUBLIC SHELL. No deck content and no secret key may ever be put in this repo.
      DESIGN RULES: title bar = title only. Same look as the hub (Train ticket): navy bar, orange line, cream boxes.
-     Main page = menu of the four hubs (Soup picked A, 2026-12-23): font, sizes, tiles, pill and bar copied from the kanji hub's home (B, 2026-12-23; the first version was too big and heavy). Hubs without content sit in one small box, "Coming later", and can't be opened. Tablet: the two groups side by side. Each hub keeps its own look and opens at #<hub>. Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
+     Kanji and vocab are online (each a full tile; side by side in landscape), the rest is "Coming later". Main page = menu of the four hubs (Soup picked A, 2026-12-23): font, sizes, tiles, pill and bar copied from the kanji hub's home (B, 2026-12-23; the first version was too big and heavy). Hubs without content sit in one small box, "Coming later", and can't be opened. Tablet: the two groups side by side. Each hub keeps its own look and opens at #<hub>. Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
      (green vs orange is hard for Soup). Tap = bottom sheet. No pop-ups in the middle, no tiny pills.
      Install = one line under the sync line on the menu, and a button on the login page. Only shown while the browser can install it. -->
 <style>
@@ -36,7 +36,8 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 .lg{flex:none;display:grid;place-items:center;width:48px;height:48px;font-size:25px;font-weight:800;color:#fff;border-radius:5px;transform:rotate(-4deg)}.lg.kanji{border-radius:50%;transform:none;background:#1b8a4c}.lg.vocab{background:#26241f}.lg.grammar,.lg.reading{background:#c0392b}
 .few{padding:4px 16px}.few .hub{padding:10px 0}.few .hub+.hub{border-top:1px dashed #c9c2a8}.few .lg{width:34px;height:34px;font-size:18px;border-radius:4px}.few .t{font-size:16px}
 /* tablet + PC (rules: app/wide.js): full-width rows, equal columns */
-@media(min-width:700px) and (min-height:480px){#menu{max-width:1240px;padding-left:28px;padding-right:28px}.few{display:grid;grid-template-columns:repeat(3,1fr);column-gap:32px}.few .hub+.hub{border-top:0}button.hub{padding:18px 22px}}
+@media(min-width:700px) and (min-height:480px){#menu{max-width:1240px;padding-left:28px;padding-right:28px}.few{display:grid;grid-template-columns:repeat(2,1fr);column-gap:32px}.few .hub+.hub{border-top:0}button.hub{padding:18px 22px}}
+@media(min-width:1000px) and (min-height:480px){.now{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}.now .lbl{grid-column:1/-1}}
 #sheet,.sheet{max-height:90vh;overflow:auto}.ab{border:1px solid var(--bd);border-radius:6px}.ab>*{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 14px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left}.ab>*+*{border-top:1px solid var(--bd);cursor:pointer}.ab span{color:var(--mut)}
 #newsL h3{margin:0;padding-top:12px;border-top:1px solid var(--bd);font-size:15px;font-weight:800}#newsL ul{margin:4px 0 12px;padding-left:20px;font-size:15px;line-height:1.45}
 [hidden]{display:none!important}
@@ -51,7 +52,7 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
   <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
   <button class="btn" id="go">Log in</button><div class="msg" id="loginMsg" role="alert"></div></form><button class="btn alt" id="inst" hidden>Install app</button></div></div>
 <div id="info" class="scr" hidden><div class="bar"><h1>Study Hub</h1></div><div class="wrap"><div class="box"><p id="infoTxt"></p>
-  <label class="btn" id="pick" hidden>Choose the deck file<input type="file" id="file" accept=".html,text/html" hidden></label>
+  <label class="btn" id="pick" hidden>Choose the hub file<input type="file" id="file" accept=".html,text/html" hidden></label>
   <button class="btn" id="retry" hidden>Try again</button><button class="btn alt" id="infoOut" hidden>Log out</button></div></div></div>
 <div id="shade" hidden></div>
 <div id="imp" class="sheet" role="dialog" aria-label="Import" hidden><h2 id="imT"></h2><p id="imD"></p>
@@ -61,9 +62,10 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
   <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><button class="btn alt" id="shOut">Log out</button><div class="lbl" style="margin-top:18px">About</div><div class="ab"><div>Version<span id="abV"></span></div><button type="button" id="abN">What's new<span aria-hidden="true">›</span></button></div><button class="btn alt" id="shClose">Close</button></div>
 <div id="news" class="sheet" role="dialog" aria-label="What's new" hidden><h2>What's new</h2><div id="newsL"></div><button class="btn" id="newsOk">Done</button></div>
 <script src="app/config.js"></script>
-<script src="app/wide.js?v=11"></script>
-<script src="app/about.js?v=11"></script>
-<script src="app/merge.js?v=11"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
+<script src="app/wide.js?v=12"></script>
+<script src="app/about.js?v=12"></script>
+<script src="app/vocab-ids.js?v=12"></script>
+<script src="app/merge.js?v=12"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
 <script>
 /* FLOW: every change is saved in the browser first (the deck's own localStorage), then sent to the database.
    Offline = browser only; when the internet is back it syncs by itself. Each device writes only its own row. */
@@ -71,11 +73,15 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 const M = N5Merge, C = window.SYNC_CONFIG, $ = id => document.getElementById(id);
 const K = { ses: "sync_session", st: "sync_state", dev: "sync_device", meta: "sync_meta" };
 const get = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? f : v; } catch (e) { return f; } };
-const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const save = (k, t) => { try { localStorage.setItem(k, t); } catch (e) { localStorage.removeItem("sync_before_import"); localStorage.setItem(k, t); } };   // browser storage full: the old safety copy goes first
+const put = (k, v) => { const t = JSON.stringify(v); save(k, t); return t.length; };
 const day = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 let ses = get(K.ses), S = get(K.st), meta = Object.assign({ cards: [], dirty: false, at: 0, off: 0 }, get(K.meta, {}));
 let dev = localStorage.getItem(K.dev); if (!dev) { dev = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(K.dev, dev); }
-let frame = null, others = null, busy = null, err = "", seq = 0, raw = "", timer = 0, leaving = false;
+let frame = null, busy = null, err = "", seq = 0, timer = 0, due = 0, size = 0, leaving = false;
+let others = {}, seen = {};     // others = rows of the database not yet taken in, seen = when each row we have read was written
+let was = null;                 // the saved texts at the last look (null = look at everything)
+let hubK = "kanji";             // the hub that is open or was open last
 let cur = "";                   // what is on screen: login, info, menu or deck (= a hub)
 const show = id => { cur = id; ["login", "info", "menu", "deck"].forEach(x => { $(x).hidden = x !== id; }); if (id === "menu") { menu(); scrollTo(0, 0); } };
 
@@ -106,12 +112,13 @@ const refresh = () => refreshing || (refreshing = (async () => {
 const local = () => { const L = {}; M.KEYS.forEach(k => { L[k] = localStorage.getItem(k); }); return L; };
 function look() {               // put what changed on this device into the state
   if (!S || leaving) return;
-  const L = local(), r = JSON.stringify(L); if (r === raw) return; raw = r;
-  const d = M.diff(S, L, Date.now() + meta.off, dev, !meta.at && !Object.keys(S.u).length, meta.off);
+  const L = local(), t = was && M.KEYS.filter(k => L[k] !== was[k]); if (t && !t.length) return; was = L;
+  const d = M.diff(S, L, Date.now() + meta.off, dev, !meta.at && !Object.keys(S.u).length, meta.off, t);
   if (!d.ch) return;
-  S = d.S; seq++; meta.dirty = true; meta.cards = [...new Set(meta.cards.concat(d.real))]; put(K.st, S); put(K.meta, meta); line();
-  clearTimeout(timer); timer = setTimeout(sync, 3000);
+  S = d.S; seq++; meta.dirty = true; meta.cards = [...new Set(meta.cards.concat(d.real))]; size = put(K.st, S); put(K.meta, meta); line(); soon();
 }
+/* a few seconds after a change; with a lot of progress less often, to save mobile data (leaving the app sends at once) */
+function soon(ms) { ms = ms || (size > 3e5 ? 15000 : 3000); const at = Date.now() + ms; if (due > Date.now() && due <= at) return; clearTimeout(timer); due = at; timer = setTimeout(() => { due = 0; sync(); }, ms); }
 /* frame = the hub page; the deck is a frame inside it, made when it is first opened */
 const hubDoc = () => frame.contentDocument;
 const deckDoc = () => { const f = hubDoc().querySelector("#deckLayer iframe.show"); return f && f.contentDocument; };
@@ -124,32 +131,35 @@ function atHome() {             // only the main page or the deck's home screen,
     const d = deckDoc(), h = d.getElementById("homeScreen"); return h.classList.contains("active") && at(d, e => e && h.contains(e)); } catch (e) { return false; }
 }
 const changed = (W, L) => Object.keys(W).filter(k => { const old = k in L ? L[k] : localStorage.getItem(k); try { return !M.eq(JSON.parse(W[k]), JSON.parse(old)); } catch (e) { return W[k] !== old; } });
-const store = (W, ks) => ks.forEach(k => W[k] === null ? localStorage.removeItem(k) : localStorage.setItem(k, W[k]));
+const store = (W, ks) => ks.forEach(k => W[k] === null ? localStorage.removeItem(k) : save(k, W[k]));
 function apply() {              // the deck keeps its data in memory, so new data needs a deck reload; never in the middle of a review
-  if (!others || !atHome() || leaving) return;
-  look(); const prev = S; let T = S; others.forEach(o => { T = M.merge(T, o); }); T = M.tidy(T, day()); others = null;
+  const os = Object.values(others); if (!os.length || !atHome() || leaving) return;
+  look(); const prev = S; let T = S; os.forEach(o => { T = M.merge(T, o); }); T = M.tidy(T, day()); others = {};
   if (M.eq(T, S)) return;
   const L = local(), W = M.write(T, L, prev, day()), ch = changed(W, L);
-  S = T; store(W, ch); put(K.st, S); raw = "";
+  S = T; store(W, ch); size = put(K.st, S); was = null;
   if (ch.length) fresh();
 }
 /* the hub on screen reloads where it was; behind the menu it is dropped and opens fresh next time */
-function fresh() { if (frame && cur === "deck") openHub(frame.srcdoc, deckOpen()); else if (frame) { frame.remove(); frame = null; } line(); }
+function fresh() { if (frame && cur === "deck") openHub(frame.srcdoc, deckOpen()); else drop(); line(); }
+function drop() { if (frame) frame.remove(); frame = null; onpopstate = null; }   // the hub page puts its own back-button handler there
 async function pull() {
-  const rows = await (await call("/rest/v1/sync_state?select=doc")).json();
-  others = rows.map(r => r.doc).filter(d => d && d.v === 1); apply();
+  const at = r => Date.parse(r.updated_at), T = "/rest/v1/sync_state?select=device_id,updated_at", list = await (await call(T)).json();   // small: only who wrote when
+  const want = list.filter(r => seen[r.device_id] !== at(r)).map(r => r.device_id);
+  if (want.length) (await (await call(T + ",doc&device_id=in.(" + want.join(",") + ")")).json()).forEach(r => { seen[r.device_id] = at(r); if (r.doc && r.doc.v === 1) others[r.device_id] = r.doc; });
+  apply();
 }
 async function push() {
-  const n = seq;
-  await call("/rest/v1/sync_state?on_conflict=user_id,device_id", { method: "POST", headers: Object.assign({ Prefer: "resolution=merge-duplicates,return=minimal" }, J), body: JSON.stringify({ user_id: ses.uid, device_id: dev, doc: S, updated_at: new Date().toISOString() }) });
+  const n = seq, at = new Date();
+  await call("/rest/v1/sync_state?on_conflict=user_id,device_id", { method: "POST", headers: Object.assign({ Prefer: "resolution=merge-duplicates,return=minimal" }, J), body: JSON.stringify({ user_id: ses.uid, device_id: dev, doc: S, updated_at: at.toISOString() }) }); seen[dev] = +at;
   if (n === seq) { meta.dirty = false; meta.cards = []; }
 }
 function sync() {
   if (busy || !ses || !S || leaving) return busy || Promise.resolve();
-  clearTimeout(timer);
+  clearTimeout(timer); due = 0;
   return busy = (async () => {
-    try { look(); await pull(); await push(); if (leaving) return; err = ""; meta.at = Date.now(); put(K.meta, meta); if (meta.dirty) timer = setTimeout(sync, 3000); }
-    catch (e) { err = e.message === "login" ? "login" : e.status ? e.message : "net"; if (err !== "login") timer = setTimeout(sync, 30000); }
+    try { look(); await pull(); if (meta.dirty || !meta.at) await push(); if (leaving) return; err = ""; meta.at = Date.now(); put(K.meta, meta); if (meta.dirty) soon(); }
+    catch (e) { err = e.message === "login" ? "login" : e.status ? e.message : "net"; if (err !== "login") soon(30000); }
   })().finally(() => { busy = null; line(); });
 }
 
@@ -177,46 +187,49 @@ function line() {
 }
 
 /* ---------- menu of the hubs ---------- */
-const HUBS = [["kanji", "字", "Kanji", "N5 · N4 · N3"], ["vocab", "語", "Vocabulary"], ["grammar", "文", "Grammar"], ["reading", "読", "Reading"]];   // no level = stand-in
-function kanjiNow() {           // same rules as the hub page, all decks together: today's queue; before a deck ran today also its cards newly due (not on a rest day); at most its daily max
+/* decks, prefixes and card lists: app/merge.js. ver = the hub file this page needs (VERSION in src/make_hub.py). total = its cards */
+const HUB = { kanji: { name: "Kanji", word: "kanji", ver: 2, total: 629, mb: "3.8" }, vocab: { name: "Vocabulary", word: "vocabulary", ver: 1, total: 2855, mb: "4.6" } };
+const HUBS = [["kanji", "字", "Kanji", "N5 · N4 · N3"], ["vocab", "語", "Vocabulary", "N5 · N4 · N3"], ["grammar", "文", "Grammar"], ["reading", "読", "Reading"]];   // no level = stand-in
+const decks = k => M.HUBS[k].decks.map(x => M.DECKS[x]);
+function hubNow(k) {            // same rules as the hub page, all decks together: today's queue; before a deck ran today also its cards newly due (not on a rest day); at most its daily max
   const t = day(), wk = localStorage.getItem("study_days_v1") || "", rest = /^[01]{7}$/.test(wk) && wk.includes("1") && wk[(new Date().getDay() + 6) % 7] === "0"; let due = 0, known = 0;
-  Object.values(M.DECKS).forEach(({ P }) => { const j = k => get(P + k, null), q = new Set((j("srs_queue_v1") || []).map(Number)), sch = j("srs_sched_v1") || {}, c = parseInt(localStorage.getItem(P + "srs_cap_v1"), 10);
+  decks(k).forEach(({ P }) => { const j = k => get(P + k, null), q = new Set((j("srs_queue_v1") || []).map(Number)), sch = j("srs_sched_v1") || {}, c = parseInt(localStorage.getItem(P + "srs_cap_v1"), 10);
     if (localStorage.getItem(P + "srs_day_v1") !== t && !rest) Object.keys(sch).forEach(i => { if (sch[i] && sch[i].d && sch[i].d <= t) q.add(+i); });
     due += Math.min(q.size, c >= 5 && c <= 150 ? c : 30); known += Object.values(j("tags_v1") || {}).filter(x => x === "known").length; });
-  return { due, pct: Math.round(100 * known / 629) };
+  return { due, pct: Math.round(100 * known / HUB[k].total) };
 }
 function menu() {
-  const n = kanjiNow(), logo = (k, c) => `<span class="lg ${k}" aria-hidden="true">${c}</span>`;
-  const on = HUBS.filter(x => x[3]).map(([k, c, name, lv]) => `<button class="hub tl" data-hub="${k}"><span class="r">${logo(k, c)}<span><span class="t">${name}</span><span class="s">${lv}</span></span><span class="due${n.due ? " on" : ""}">${n.due ? n.due + " due" : "All clear"}</span><span class="c" aria-hidden="true">›</span></span><span class="p"><span>Known</span><u><i style="width:${n.pct}%"></i></u><b>${n.pct}%</b></span></button>`).join("");
+  const logo = (k, c) => `<span class="lg ${k}" aria-hidden="true">${c}</span>`;
+  const on = HUBS.filter(x => x[3]).map(([k, c, name, lv]) => { const n = hubNow(k); return `<button class="hub tl" data-hub="${k}"><span class="r">${logo(k, c)}<span><span class="t">${name}</span><span class="s">${lv}</span></span><span class="due${n.due ? " on" : ""}">${n.due ? n.due + " due" : "All clear"}</span><span class="c" aria-hidden="true">›</span></span><span class="p"><span>Known</span><u><i style="width:${n.pct}%"></i></u><b>${n.pct}%</b></span></button>`; }).join("");
   const later = HUBS.filter(x => !x[3]).map(([k, c, name]) => `<div class="hub soon"><span class="r">${logo(k, c)}<span class="t">${name}</span></span></div>`).join("");
-  const h = `<section><div class="lbl">Hubs</div>${on}</section>` + (later ? `<section><div class="lbl">Coming later</div><div class="tl few">${later}</div></section>` : "");
+  const h = `<section class="now"><div class="lbl">Hubs</div>${on}</section>` + (later ? `<section><div class="lbl">Coming later</div><div class="tl few">${later}</div></section>` : "");
   if ($("hubs").dataset.h !== h) { $("hubs").dataset.h = h; $("hubs").innerHTML = h; }
 }
-$("hubs").onclick = e => { if (e.target.closest("[data-hub]")) openKanji(); };
+$("hubs").onclick = e => { const b = e.target.closest("[data-hub]"); if (b) go(b.dataset.hub); };
 $("gear").onclick = $("mSync").onclick = () => sheet(true);
 /* history: menu = no state, hub = {hub}, deck = {deck} (set by the hub page), so the phone's back button walks deck → hub → menu */
 function toMenu() { if (history.state && history.state.hub) history.back(); else { history.replaceState(null, "", location.pathname); show("menu"); line(); } }
-addEventListener("popstate", () => { if (!ses || !S || leaving) return; if (!history.state) { $("imp").hidden = true; sheet(false); show("menu"); line(); } else if (cur !== "deck") openKanji(true); });
-async function openKanji(there) {
-  if (!there) history.pushState({ hub: "kanji" }, "", "#kanji");
-  if (frame) { show("deck"); line(); return; }
-  info("Loading the kanji hub…"); let html;
-  try { html = await deckHtml(); } catch (e) {
-    if (!history.state) return;
+addEventListener("popstate", () => { if (!ses || !S || leaving) return; if (!history.state) { $("imp").hidden = true; sheet(false); show("menu"); line(); } else if (cur !== "deck") go(HUB[history.state.hub] ? history.state.hub : hubK, true); });
+async function go(k, there) {
+  if (!there) history.pushState({ hub: k }, "", "#" + k);
+  if (frame && hubK === k) { show("deck"); line(); return; }
+  drop(); hubK = k; const H = HUB[k], F = k + "-hub-online.html"; info("Loading the " + H.word + " hub…"); let html;
+  try { html = await hubHtml(k); } catch (e) {
+    if (!history.state || hubK !== k) return;
     if (e.message === "login") { ses = null; localStorage.removeItem(K.ses); show("login"); return; }
-    if (e.status === 404 || (e.status === 400 && /not.?found/i.test(e.message))) return info((e.message === "old" ? "There's a new version of the kanji hub, now with N4 and N3. Choose the new kanji-hub-online.html once" : "The kanji hub isn't in the database yet. Choose the file kanji-hub-online.html once") + "; your other devices get it by themselves. Your progress stays.", { pick: true });
-    return info(e.status ? "The database said: " + e.message : "Can't reach the database. Opening a hub for the first time on a device needs internet.", { retry: () => openKanji(true) });
+    if (e.status === 404 || (e.status === 400 && /not.?found/i.test(e.message))) return info((e.message === "old" ? "There's a new version of the " + H.word + " hub. Choose the new " : "The " + H.word + " hub isn't in the database yet. Choose the file ") + F + " once; your other devices get it by themselves. Your progress stays.", { pick: true });
+    return info(e.status ? "The database said: " + e.message : "Can't reach the database. Opening a hub for the first time on a device needs internet.", { retry: () => go(k, true) });
   }
-  if (history.state && !frame) { show("deck"); openHub(html); }
+  if (history.state && hubK === k && !frame) { show("deck"); openHub(html); }
 }
 function sheet(on) { $("news").hidden = true; $("sheet").hidden = $("shade").hidden = !on; if (on) line(); else apply(); }
 $("shade").onclick = $("shClose").onclick = () => { $("imp").hidden = true; sheet(false); };
 $("abV").textContent = ABOUT.version; $("newsL").innerHTML = ABOUT.list();   // About: src/about-site.js
 $("abN").onclick = () => { $("sheet").hidden = true; $("news").hidden = false; $("news").scrollTop = 0; }; $("newsOk").onclick = () => sheet(true);
 $("shSync").onclick = async () => { $("shSync").disabled = true; await sync(); $("shSync").disabled = false; };
-$("shBack").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "japanese-study-hub-online", v: 1, exported: new Date().toISOString(), data: local(), state: S }, null, 1)], { type: "application/json" })); a.download = "kanji-hub-online-" + day() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+$("shBack").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "japanese-study-hub-online", v: 1, exported: new Date().toISOString(), data: local(), state: S }, null, 1)], { type: "application/json" })); a.download = "study-hub-online-" + day() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 
-/* ---------- import: a backup of the offline kanji hub, or of this site ---------- */
+/* ---------- import: a backup of an offline hub (kanji or vocab), or of this site ---------- */
 let pack = null;
 function pickImport() { sheet(false); $("impFile").value = ""; $("impFile").click(); }
 function ask(t, d, ok) { sheet(false); $("imT").textContent = t; $("imD").textContent = d; $("imRep").hidden = $("imMix").hidden = !ok; $("imNo").textContent = ok ? "Cancel" : "Close"; $("imp").hidden = $("shade").hidden = false; }
@@ -224,45 +237,45 @@ async function readImport(f) {
   if (!f) return;
   try {
     const p = JSON.parse(await f.text()), d = p && p.data;
-    if (!d || typeof d !== "object" || !Object.keys(d).some(k => /^n[345]kanji_/.test(k))) return ask("Can't import this file", "It has no kanji progress. Choose a backup exported from the kanji hub.", false);
+    if (!d || typeof d !== "object" || !Object.keys(d).some(k => /^n[345](kanji|unified)_/.test(k))) return ask("Can't import this file", "It has no kanji or vocabulary progress. Choose a backup exported from one of those hubs.", false);
     const made = Math.min(Date.parse(p.exported) || f.lastModified || Date.now(), Date.now() + meta.off);
     pack = M.fromBackup(d, made); look();
     const wh = new Date(made).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-    const ks = Object.keys(M.DECKS).filter(k => pack.parts.includes(k)), a = M.known(pack.S), b = M.known(S), list = o => ks.map(k => k.toUpperCase() + " " + o[k]).join(", ");
-    if (!ks.length) { pack = null; return ask("Nothing to import", "This backup has no studied kanji in it.", false); }
-    ask("Import this backup?", "Backup from " + wh + ", cards known: " + list(a) + ". Here now: " + list(b) + ". Combine = keep both; for each card the newer review wins. Replace = all your devices take the backup" + (ks.length < 3 ? " for " + ks.map(k => k.toUpperCase()).join(" and ") : "") + ", and what's here now goes away.", true);
-  } catch (e) { ask("Can't read this file", "It isn't a backup from the kanji hub, or it is damaged. Nothing was changed.", false); }
+    const hs = Object.keys(HUB).map(h => [HUB[h].name, M.HUBS[h].decks.filter(k => pack.parts.includes(k))]).filter(x => x[1].length), a = M.known(pack.S), b = M.known(S);
+    const names = ks => ks.map(k => k.slice(-2).toUpperCase()), list = o => hs.map(([n, ks]) => n + " " + ks.map((k, i) => names(ks)[i] + " " + o[k]).join(", ")).join("; ");
+    if (!hs.length) { pack = null; return ask("Nothing to import", "This backup has no studied cards in it.", false); }
+    ask("Import this backup?", "Backup from " + wh + ", cards known: " + list(a) + ". Here now: " + list(b) + ". Combine = keep both; for each card the newer review wins. Replace = all your devices take the backup for " + hs.map(([n, ks]) => n + " " + names(ks).join(", ")).join(" and ") + ", and what's here now for " + (hs.length > 1 || hs[0][1].length > 1 ? "them" : "it") + " goes away.", true);
+  } catch (e) { ask("Can't read this file", "It isn't a backup from the kanji or vocab hub, or it is damaged. Nothing was changed.", false); }
 }
 function doImport(replace) {
   if (!pack) return; look(); put("sync_before_import", { at: Date.now(), state: S });   // safety copy, stays on this device
   const prev = S, now = Date.now() + meta.off, L = local(), pk = pack, T = M.tidy(M.bring(prev, pk, replace, now), day()); pack = null;
   const W = M.write(T, L, prev, day(), pk.parts); store(W, changed(W, L));
-  S = T; put(K.st, S); raw = ""; others = null; seq++; meta.dirty = true; put(K.meta, meta);
+  S = T; size = put(K.st, S); was = null; seq++; meta.dirty = true; put(K.meta, meta);
   $("imp").hidden = $("shade").hidden = true; fresh(); sync();
 }
 $("shImp").onclick = pickImport; $("impFile").onchange = e => readImport(e.target.files[0]);
 $("imRep").onclick = () => doImport(true); $("imMix").onclick = () => doImport(false); $("imNo").onclick = () => { pack = null; $("imp").hidden = $("shade").hidden = true; };
 
 /* ---------- log in / open / log out ---------- */
-function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = ABOUT.prep(html); frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; ABOUT.attach(w); if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); WIDE.attach(frame); }
+function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = HUB[hubK].name; frame.srcdoc = ABOUT.prep(html); frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; ABOUT.attach(w); if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); WIDE.attach(frame); }
 const cache = () => caches.open("n5-deck");
 
 function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("retry").onclick = o.retry || null; $("infoOut").hidden = !(o.pick || o.retry); }
-/* the hub file is kept on the device. HUB_FILE = the version this page needs (VERSION in src/make_hub.py). An older file: get the new one;
-   not uploaded yet: ask for it; no internet: go on with the old one. */
-const HUB_FILE = "study-hub-file kanji 2";
-/* every version has its own name in the storage: an overwritten file can keep coming back in its old form for a while (server cache) */
-const PATH = "/kanji-hub-online-" + HUB_FILE.split(" ").pop() + ".html", FIRST = "/kanji-hub-online.html";
+/* a hub file is kept on the device. An older version than this page needs: get the new one; not uploaded yet: ask for it; no internet: go on with the old one.
+   Every version has its own name in the storage: an overwritten file can keep coming back in its old form for a while (server cache) */
+const mark = k => "study-hub-file " + k + " " + HUB[k].ver, path = k => "/" + k + "-hub-online-" + HUB[k].ver + ".html", slot = k => k === "kanji" ? "deck" : k;   // "deck": the kanji hub's name from the first version
 const load = async p => (await call("/storage/v1/object/authenticated/decks/" + ses.uid + p, { wait: 180000 })).text();
-async function deckHtml() {
-  const c = await cache(), hit = await c.match("deck"), old = hit && await hit.text(); if (old && old.includes(HUB_FILE)) return old;
+async function hubHtml(k) {
+  const c = await cache(), hit = await c.match(slot(k)), old = hit && await hit.text(); if (old && old.includes(mark(k))) return old;
   let t = "";
-  try { t = await load(PATH); } catch (e) {
+  try { t = await load(path(k)); } catch (e) {
     if (e.status !== 404 && e.status !== 400) { if (old && !e.status) return old; throw e; }
-    try { t = await load(FIRST + "?t=" + Date.now()); } catch (x) { if (old && !x.status) return old; throw x; }   // uploaded under the first name
+    if (k !== "kanji") throw e;
+    try { t = await load("/kanji-hub-online.html?t=" + Date.now()); } catch (x) { if (old && !x.status) return old; throw x; }   // uploaded under the first name
   }
-  if (!t.includes(HUB_FILE)) throw new ApiErr(404, "old");
-  await c.put("deck", new Response(t)); return t;
+  if (!t.includes(mark(k))) throw new ApiErr(404, "old");
+  await c.put(slot(k), new Response(t)); return t;
 }
 async function start() {
   if (!ses) { show("login"); return; }
@@ -274,9 +287,9 @@ async function start() {
   }
   if (localStorage.getItem("kanjihub_look_v1") === null) localStorage.setItem("kanjihub_look_v1", "ekiben");
   Object.values(M.DECKS).forEach(({ P }) => { const k = P + "mastery_mig_v1"; if (localStorage.getItem(k) === null) localStorage.setItem(k, "0"); });   // old one-time fix, not needed for a new site
-  const go = location.hash === "#kanji";   // a refresh stays in the hub; #kanji typed or saved as a link gets the menu behind it
-  if (go && history.state) openKanji(true); else { history.replaceState(null, "", location.pathname); if (go) openKanji(); else { show("menu"); line(); } }
-  sync(); deckHtml().catch(() => {});   // fetch the hub now, so it also opens offline later
+  const k = location.hash.slice(1), on = !!HUB[k];   // a refresh stays in the hub; #kanji or #vocab typed or saved as a link gets the menu behind it
+  if (on && history.state) go(k, true); else { history.replaceState(null, "", location.pathname); if (on) go(k); else { show("menu"); line(); } }
+  sync(); for (const h of Object.keys(HUB)) await hubHtml(h).catch(() => {});   // fetch the hubs now, so they also open offline later
 }
 $("form").onsubmit = async e => {
   e.preventDefault(); $("go").disabled = true; $("loginMsg").textContent = "";
@@ -286,24 +299,24 @@ $("form").onsubmit = async e => {
 };
 $("pick").onclick = () => { $("file").value = ""; };   // so choosing the same file again counts as a new choice
 $("file").onchange = async e => {
-  const f = e.target.files[0], again = m => info(m, { pick: true }); if (!f) return;
+  const k = hubK, H = HUB[k], F = k + "-hub-online.html", f = e.target.files[0], again = m => info(m, { pick: true }); if (!f) return;
   const what = "You chose " + f.name + " (" + (f.size / 1e6).toFixed(1) + " MB). ";
   info("Reading the file…"); let t;
   try { t = await f.text(); } catch (x) { return again(what + "The phone couldn't open it. Download it again, then choose the new download."); }
-  if (!t.includes(HUB_FILE)) return again(what + (t.includes('id="src-n5"') ? "That's an older file or the offline hub. The right one is the newest kanji-hub-online.html, about 3.8 MB. If you downloaded it twice, its name may end in (1)." : "That isn't the kanji hub. Choose the newest kanji-hub-online.html, about 3.8 MB."));
+  if (!t.includes(mark(k))) { const x = (t.match(/study-hub-file (\w+) \d+/) || [])[1];
+    return again(what + (x && x !== k ? "That's the " + HUB[x].word + " hub; this place is for the " + H.word + " hub." : t.includes('id="src-n5"') ? "That's an older file or an offline hub." : "That isn't the " + H.word + " hub.") + " The right one is the newest " + F + ", about " + H.mb + " MB. If you downloaded it twice, its name may end in (1)."); }
   info("Uploading " + (f.size / 1e6).toFixed(1) + " MB… This can take a minute. Keep this page open.");
-  try { await call("/storage/v1/object/decks/" + ses.uid + PATH, { method: "POST", headers: { "Content-Type": "text/html", "x-upsert": "true" }, body: t, wait: 300000 }); }
+  try { await call("/storage/v1/object/decks/" + ses.uid + path(k), { method: "POST", headers: { "Content-Type": "text/html", "x-upsert": "true" }, body: t, wait: 300000 }); }
   catch (x) { return again("Upload failed: " + (x.status ? x.message : "the connection was lost or too slow") + ". Try again."); }
-  try { await (await cache()).put("deck", new Response(t)); } catch (x) {}   // this device already has it: no download
-  if (frame) { frame.remove(); frame = null; }
-  openKanji(true);
+  try { await (await cache()).put(slot(k), new Response(t)); } catch (x) {}   // this device already has it: no download
+  drop(); go(k, true);
 };
 async function logout() {
   look(); if (meta.dirty) await sync();
   if (meta.dirty && !confirm("Some changes on this device are not sent yet. Log out anyway and lose them?")) return;
   leaving = true; try { if (navigator.onLine) await call("/auth/v1/logout?scope=local", { method: "POST" }); } catch (e) {}
   if (frame) frame.remove(); await caches.delete("n5-deck");
-  Object.keys(localStorage).filter(k => /^n[345]kanji_|^kanjihub_plan_/.test(k) || k === "study_days_v1" || k === "sync_before_import" || [K.ses, K.st, K.meta].includes(k)).forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => /^n[345](kanji|unified)_|^(kanji|vocab)hub_plan_/.test(k) || k === "study_days_v1" || k === "sync_before_import" || [K.ses, K.st, K.meta].includes(k)).forEach(k => localStorage.removeItem(k));
   history.replaceState(null, "", location.pathname); location.reload();
 }
 $("shOut").onclick = $("infoOut").onclick = logout;
@@ -324,7 +337,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 const run = () => { if (!C || /YOUR-/.test(C.url + C.key)) return info("Setup: put the project URL and the publishable key in app/config.js."); start(); };
 /* one window at a time (the app and a browser tab share the same saved data): the newest one takes over, the older one stops */
 if (navigator.locks) navigator.locks.request("n5-sync-tab", { steal: true }, () => { run(); return new Promise(() => {}); })
-  .catch(() => { leaving = true; clearTimeout(timer); if (frame) frame.remove(); frame = null; sheet(false); info("The study hub is open in another window. Your progress is saved.", { retry: () => location.reload() }); $("retry").textContent = "Use it here"; $("infoOut").hidden = true; });
+  .catch(() => { leaving = true; clearTimeout(timer); drop(); sheet(false); info("The study hub is open in another window. Your progress is saved.", { retry: () => location.reload() }); $("retry").textContent = "Use it here"; $("infoOut").hidden = true; });
 else run();
 })();
 </script>

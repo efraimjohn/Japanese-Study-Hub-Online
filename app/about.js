@@ -2,6 +2,15 @@
 window.ABOUT = {
 notes: [
  [
+  "2026-12-25",
+  [
+   "Vocabulary is online: N5, N4 and N3 words with their own study plan, synced like the kanji",
+   "Import works for backups of the vocabulary hub too",
+   "The two hubs sit side by side on a tablet in landscape and on PC",
+   "Syncing uses less mobile data"
+  ]
+ ],
+ [
   "2026-12-24.2",
   [
    "The kanji hub's Settings show the backup folder; tap it to choose another one",

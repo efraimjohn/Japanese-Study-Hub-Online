@@ -12,7 +12,7 @@ How to change the site without losing anything. This is for me and for the AIs t
 
    ```bash
    node tools/test_merge.mjs               # sync rules, simulated devices
-   python3 tools/test_site.py HUB.html     # the whole site in two browsers, with a stand-in for Supabase
+   python3 tools/test_site.py KANJI.html VOCAB.html     # the whole site in two browsers, with a stand-in for Supabase
    ```
 
 5. **Look at what you're committing.** `git status` must show no hub file, backup or key other than the publishable one.
@@ -24,10 +24,11 @@ Decks are edited in the offline repo, never here. Then build the private file an
 
 ```bash
 python3 src/make_hub.py path/to/kanji-hub.html ../kanji-hub-online.html
+python3 src/make_hub.py path/to/vocab-hub.html ../vocab-hub-online.html   # words added at the end of a deck: add --ids
 ```
 
 Changed an N3 deck? The N3 plan in the offline repo must match: see the N3 plan rule in `docs/PROJECT_INSTRUCTIONS.md`.
 
 ## Screenshots
 
-`python3 tools/test_site.py HUB.html --screenshots` retakes the README pictures. They must not show study content.
+`python3 tools/test_site.py KANJI.html VOCAB.html --screenshots` retakes the README pictures. They must not show study content.

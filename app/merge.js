@@ -1,4 +1,4 @@
-/* Kanji sync (N5, N4, N3 + the study plan): the merge. Pure functions, no DOM, no network.
+/* Kanji + vocabulary sync (N5, N4, N3 + the study plan of each hub): the merge. Pure functions, no DOM, no network.
    RULES (Soup, 2026-12-23)
    - state = every saved item with its own time: u[key] = [value (null = removed), t changed, r real review].
      Stars, last review day and review date of a card are ONE item, "card|<index>".
@@ -9,8 +9,8 @@
    - A saved key that is missing on a device is NOT a deletion. An empty device never wipes anything.
    - Import: "replace" starts a new epoch (e). A state with an older epoch loses as a whole, so every device takes the backup.
      "combine" merges the backup like one more device: the newer real review of each card wins.
-   - The deck's own keys, ids and data format never change. A card's place in the deck never changes; N4_IDS below is that order.
-   - The same rules run once per deck. Saved state: N5 at the top level (as in the first version), the rest under x: { n4, n3, hub }.
+   - The deck's own keys, ids and data format never change. A card's place in the deck never changes; N4_IDS below and app/vocab-ids.js (made by src/make_hub.py) are that order.
+   - The same rules run once per deck. Saved state: N5 kanji at the top level (as in the first version), the rest under x: { n4, n3, hub, vn5, vn4, vn3, vhub }.
      A state without x comes from the first version and just knows nothing about them.
    - Study plan (hub): the plan itself newest wins; its history and waiting log per day. Daily shares stay on the device and are recalculated.
    - A deck that goes from no known cards to some (login, import) builds today's queue again. */
@@ -152,11 +152,15 @@
   return { P, KEYS, diff, merge, write, tidy, live, known, eq, empty };
   }
 
-  const DECKS = { n5: Deck("n5kanji_", count(103, i => "n5-" + (i + 1)), true), n4: Deck("n4kanji_", N4_IDS.map(n => "k-" + n)), n3: Deck("n3kanji_", count(344, i => "n3-" + (i + 1))) };
-  const { eq, empty, live } = DECKS.n5, H = "kanjihub_", HK = { plan: H + "plan_v1", hi: H + "plan_hist_v1", wa: H + "plan_wait_v1" };
+  const vid = (k, w) => root.VOCAB_IDS[k].map(x => typeof x === "string" ? x : k + "-" + String(x).padStart(w, "0"));
+  const DECKS = { n5: Deck("n5kanji_", count(103, i => "n5-" + (i + 1)), true), n4: Deck("n4kanji_", N4_IDS.map(n => "k-" + n)), n3: Deck("n3kanji_", count(344, i => "n3-" + (i + 1))),
+    vn5: Deck("n5unified_", vid("n5", 3)), vn4: Deck("n4unified_", vid("n4", 0)), vn3: Deck("n3unified_", vid("n3", 4)) };
+  /* the hubs: their decks and the part with their study plan */
+  const HUBS = { kanji: { decks: ["n5", "n4", "n3"], plan: "hub", H: "kanjihub_" }, vocab: { decks: ["vn5", "vn4", "vn3"], plan: "vhub", H: "vocabhub_" } };
+  const { eq, empty, live } = DECKS.n5;
   const json = t => { try { return JSON.parse(t); } catch (e) { return null; } };
   /* the study plan, same shape as a deck */
-  const Hub = { KEYS: Object.values(HK), merge: DECKS.n5.merge, tidy: S => S,
+  const Plan = H => { const HK = { plan: H + "plan_v1", hi: H + "plan_hist_v1", wa: H + "plan_wait_v1" }; return { KEYS: Object.values(HK), merge: DECKS.n5.merge, tidy: S => S,
     diff(S, L, now, dev, first) {
       const u = Object.assign({}, S.u), t = first ? 1 : now; let ch = false;
       const put = (k, v) => { if (!u[k] || !eq(u[k][0], v)) { u[k] = [v, t, 0]; ch = true; } }, p = json(L[HK.plan]);
@@ -169,16 +173,17 @@
       if (S.u["plan|v"]) out[HK.plan] = JSON.stringify(S.u["plan|v"][0]);
       ["hi", "wa"].forEach(k => { const o = map(k); if (Object.keys(o).length) out[HK[k]] = JSON.stringify(o); });
       return out;
-    } };
-  const PARTS = Object.assign({}, DECKS, { hub: Hub }), NAMES = Object.keys(PARTS);
+    } }; };
+  const PARTS = Object.assign({ n5: DECKS.n5, n4: DECKS.n4, n3: DECKS.n3, hub: Plan(HUBS.kanji.H) }, DECKS, { vhub: Plan(HUBS.vocab.H) }), NAMES = Object.keys(PARTS);
   const part = (S, k) => k === "n5" ? S : (S.x && S.x[k]) || empty();
   const join = f => { const o = Object.assign({}, f("n5")); o.x = {}; NAMES.slice(1).forEach(k => { o.x[k] = f(k); }); return o; };
   const bare = S => { const o = Object.assign({}, S); delete o.x; return o; };
   const KEYS = [].concat(...NAMES.map(k => PARTS[k].KEYS));
 
-  function diffAll(S, L, now, dev, first, off) {
+  /* touched = the saved keys that changed since the last look (nothing given = look at all): a deck nobody touched is skipped */
+  function diffAll(S, L, now, dev, first, off, touched) {
     let ch = false; const real = [];
-    const out = join(k => { const s = bare(part(S, k)), d = PARTS[k].diff(s, L, now, dev, k === "n5" ? first : !Object.keys(s.u).length, off); ch = ch || d.ch; d.real.forEach(i => real.push(k + ":" + i)); return d.S; });
+    const out = join(k => { const s = bare(part(S, k)); if (touched && !PARTS[k].KEYS.some(x => touched.includes(x))) return s; const d = PARTS[k].diff(s, L, now, dev, k === "n5" ? first : !Object.keys(s.u).length, off); ch = ch || d.ch; d.real.forEach(i => real.push(k + ":" + i)); return d.S; });
     return { S: out, ch, real };
   }
   const mergeAll = (A, B) => join(k => PARTS[k].merge(bare(part(A, k)), bare(part(B, k))));
@@ -189,7 +194,7 @@
     NAMES.forEach(k => { const D = PARTS[k], a = part(S, k), b = part(prev, k), reset = (a.e || 0) !== (b.e || 0); let l = L;
       if (reset) { l = Object.assign({}, L); D.KEYS.forEach(x => { l[x] = null; out[x] = null; }); }
       Object.assign(out, D.write(a, l, b, today)); if (D.P && (reset || (again || []).includes(k))) out[D.P + "srs_day_v1"] = null; });
-    if (Object.keys(DECKS).some(k => out[DECKS[k].P + "srs_day_v1"] === null)) out[H + "plan_day_v1"] = null;   // shares are worked out again
+    Object.values(HUBS).forEach(h => { if (h.decks.some(k => out[DECKS[k].P + "srs_day_v1"] === null)) out[h.H + "plan_day_v1"] = null; });   // shares are worked out again
     return out;
   }
   const knownAll = S => { const o = {}; Object.keys(DECKS).forEach(k => { o[k] = DECKS[k].known(part(S, k)); }); return o; };
@@ -200,11 +205,11 @@
     const L = {}; KEYS.forEach(k => { L[k] = typeof data[k] === "string" ? data[k] : null; });
     const S = diffAll(empty(), L, made, "backup", true, 0).S;
     NAMES.forEach(k => { const u = part(S, k).u; Object.keys(u).forEach(x => { u[x] = [u[x][0], x.startsWith("ln|") ? made : 2, u[x][2]]; }); });
-    const parts = Object.keys(DECKS).filter(k => live(part(S, k), "card").length); if (parts.length && part(S, "hub").u["plan|v"]) parts.push("hub");
+    const parts = Object.keys(DECKS).filter(k => live(part(S, k), "card").length); Object.values(HUBS).forEach(h => { if (h.decks.some(k => parts.includes(k)) && part(S, h.plan).u["plan|v"]) parts.push(h.plan); });
     return { S, parts };
   }
   /* replace: the parts in the backup start a new epoch, the others stay as they are. combine: merge under the current epoch. */
   const bring = (S, pack, replace, now) => join(k => { const cur = bare(part(S, k)); if (!pack.parts.includes(k)) return cur; const b = bare(part(pack.S, k));
     return replace ? Object.assign({}, b, { e: now }) : PARTS[k].merge(cur, Object.assign({}, b, cur.e ? { e: cur.e } : {})); });
-  root.N5Merge = { KEYS, DECKS, empty, eq, diff: diffAll, merge: mergeAll, write: writeAll, tidy: tidyAll, known: knownAll, fromBackup, bring, part };
+  root.N5Merge = { KEYS, DECKS, HUBS, empty, eq, diff: diffAll, merge: mergeAll, write: writeAll, tidy: tidyAll, known: knownAll, fromBackup, bring, part };
 })(typeof window !== "undefined" ? window : globalThis);
