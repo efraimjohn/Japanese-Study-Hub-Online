@@ -61,9 +61,9 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
   <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><button class="btn alt" id="shOut">Log out</button><div class="lbl" style="margin-top:18px">About</div><div class="ab"><div>Version<span id="abV"></span></div><button type="button" id="abN">What's new<span aria-hidden="true">›</span></button></div><button class="btn alt" id="shClose">Close</button></div>
 <div id="news" class="sheet" role="dialog" aria-label="What's new" hidden><h2>What's new</h2><div id="newsL"></div><button class="btn" id="newsOk">Done</button></div>
 <script src="app/config.js"></script>
-<script src="app/wide.js?v=10"></script>
-<script src="app/about.js?v=10"></script>
-<script src="app/merge.js?v=10"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
+<script src="app/wide.js?v=11"></script>
+<script src="app/about.js?v=11"></script>
+<script src="app/merge.js?v=11"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
 <script>
 /* FLOW: every change is saved in the browser first (the deck's own localStorage), then sent to the database.
    Offline = browser only; when the internet is back it syncs by itself. Each device writes only its own row. */
@@ -244,7 +244,7 @@ $("shImp").onclick = pickImport; $("impFile").onchange = e => readImport(e.targe
 $("imRep").onclick = () => doImport(true); $("imMix").onclick = () => doImport(false); $("imNo").onclick = () => { pack = null; $("imp").hidden = $("shade").hidden = true; };
 
 /* ---------- log in / open / log out ---------- */
-function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = html; frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; ABOUT.attach(w); if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); WIDE.attach(frame); }
+function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = "Kanji"; frame.srcdoc = ABOUT.prep(html); frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; ABOUT.attach(w); if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); WIDE.attach(frame); }
 const cache = () => caches.open("n5-deck");
 
 function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("retry").onclick = o.retry || null; $("infoOut").hidden = !(o.pick || o.retry); }

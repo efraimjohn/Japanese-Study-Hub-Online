@@ -154,6 +154,14 @@ with sync_playwright() as p:
         hub(ph).locator(".tile." + k).click(); inner(ph).locator("#syncLine").wait_for(); ph.wait_for_timeout(700); inner(ph).locator('[aria-label="Study settings"]:visible').first.click(); ph.wait_for_timeout(300)
         r += [not inner(ph).locator("#homeScreen .foot").count(), inner(ph).locator("#abRef").count() == 1, inner(ph).locator("#goalSheetBg .goal-sheet").evaluate("e=>e.lastElementChild.previousElementSibling.id") == "abDeck"]
         inner(ph).locator("#abRef").scroll_into_view_if_needed(); ph.screenshot(path="/tmp/ab-deck.png"); inner(ph).locator("#abRef").click(); r.append(inner(ph).locator("#refScreen.active").count() == 1); ph.go_back(); ph.wait_for_timeout(600)
+    F = [f for f in ph.frames if f.parent_frame == ph.main_frame][-1]
+    F.evaluate("()=>{window.alert=m=>window.msg=m;FileSystemHandle.prototype.queryPermission=FileSystemHandle.prototype.requestPermission=async()=>'granted';window.showDirectoryPicker=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle(window.choose,{create:true})}")
+    f2 = []
+    for n in ("N4", "N3"):
+        F.evaluate("n=>{window.choose=n}", n); hub(ph).locator(".kh-gear").click(); hub(ph).locator("#khDirName").click(); ph.wait_for_timeout(400); f2.append(hub(ph).locator("#khDirName").inner_text() == n)
+        if n == "N3": ph.screenshot(path="/tmp/ab-folder.png")
+        hub(ph).locator("#khSetExport").click(); ph.wait_for_timeout(600); f2.append(F.evaluate("window.msg||''").startswith("Saved\n" + n + "/"))
+    ok(f"hub settings: backup folder can be changed {f2}", all(f2))
     ok(f"decks: References in the settings only {r}", all(r)); hub(ph).locator("#toMenu").click(); ph.wait_for_timeout(700)
     ph.click("#gear"); ph.wait_for_timeout(200); ph.screenshot(path="/tmp/ab-menu.png"); a1 = V == ph.inner_text("#abV"); ph.click("#abN"); ph.wait_for_timeout(200); ph.screenshot(path="/tmp/ab-news.png"); a1 = a1 and ph.is_visible("#news") and not ph.is_visible("#sheet")
     ph.click("#newsOk"); a1 = a1 and ph.is_visible("#sheet"); ph.click("#shClose"); ok("main page settings: About and back", a1 and not ph.is_visible("#sheet") and not ph.is_visible("#shade"))

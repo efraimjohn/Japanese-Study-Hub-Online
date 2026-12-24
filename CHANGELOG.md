@@ -8,6 +8,11 @@ The one source for the release notes on the site (Settings > About, on the main 
 
 ## site
 
+### 2026-12-24.2
+- The kanji hub's Settings show the backup folder; tap it to choose another one
+- The "Saved" message says which folder the backup went to
+- If the backup folder is gone, the next export asks for a new one
+
 ### 2026-12-24
 - Settings has an About section with the version and what's new
 - References moved to About in each deck's settings

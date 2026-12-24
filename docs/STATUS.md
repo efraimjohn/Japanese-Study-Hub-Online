@@ -6,6 +6,7 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 | Date | What | Note |
 |---|---|---|
+| 2026-12-24 | Backup folder | Row in the kanji hub's Settings, same as offline (`src/backup-folder.js`). No new hub file needed; `?v=11` |
 | 2026-12-24 | About | Version + What's new (main page settings and hub Settings), References in each deck's settings. New `CHANGELOG.md`, `app/about.js`. No new hub file needed; `?v=10` |
 | 2026-12-23 | Wide layouts: online only | Owner tried them on the tablet and likes them, landscape most. The offline hubs stay without them (rule in PROJECT_INSTRUCTIONS.md) |
 | 2026-12-23 | Tablet and PC layouts | New `app/wide.js`: full-width rows, 3 decks across in landscape, bigger kanji, review fills the screen, all other screens on the same edges; keyboard on PC (1-4, Enter, Space, arrows, Esc) and double-click opens a card. Off on phones. Menu page: "Coming later" is a row of three. No new hub file needed |

@@ -1,6 +1,14 @@
-/* Made by tools/changelog.py from CHANGELOG.md, src/about-core.js and src/about-site.js. Don't edit here. */
+/* Made by tools/changelog.py from CHANGELOG.md, src/about-core.js, src/backup-folder.js and src/about-site.js. Don't edit here. */
 window.ABOUT = {
 notes: [
+ [
+  "2026-12-24.2",
+  [
+   "The kanji hub's Settings show the backup folder; tap it to choose another one",
+   "The \"Saved\" message says which folder the backup went to",
+   "If the backup folder is gone, the next export asks for a new one"
+  ]
+ ],
  [
   "2026-12-24",
   [
@@ -52,6 +60,31 @@ core: function (d, notes) {
     const done = [...p.querySelectorAll('.kh-done[data-kh="close"]')].pop(); if (done) done.before(b); else p.appendChild(b);
   };
   new MutationObserver(add).observe(d.body, { childList: true }); add();
+},
+folder: function (d) {
+  if (window.khFolder || !window.showDirectoryPicker || typeof khLoadDir !== "function") return;
+  const store = (mode, f) => khDirDB().then(db => new Promise((ok, no) => {
+    const q = f(db.transaction(KH_DIR_STORE, mode).objectStore(KH_DIR_STORE)); q.onsuccess = () => { db.close(); ok(q.result || null); }; q.onerror = () => { db.close(); no(q.error); }; }));
+  const peek = () => store("readonly", s => s.get(KH_DIR_KEY)).catch(() => null);          // no permission question
+  const load = khLoadDir;
+  khLoadDir = async function () {
+    const h = await load(); if (!h) return null;
+    try { await h.values().next(); } catch (e) { if (e && e.name === "NotFoundError") { await store("readwrite", s => s.delete(KH_DIR_KEY)).catch(() => {}); return null; } }
+    return h;
+  };
+  const F = window.khFolder = {};
+  F.change = async () => {
+    try { await khSaveDir(await showDirectoryPicker({ mode: "readwrite", id: KH_DIR_DB })); } catch (e) { if (!e || e.name !== "AbortError") alert("Couldn't use that folder. Choose another one."); }
+    draw();
+  };
+  const draw = async () => { const n = d.getElementById("khDirName"); if (!n) return; const h = await peek(); n.textContent = (h && h.name) || "Not chosen yet"; };
+  const add = () => {
+    const x = d.querySelector('#khSheet .kh-sheet[aria-label="Settings"] #khSetExport'); if (!x || d.getElementById("khDirName")) return;
+    const b = d.createElement("div"); b.className = "ab-box"; b.style.marginBottom = "12px";
+    b.innerHTML = '<button type="button" class="ab-r" style="gap:12px"><b style="font:inherit;white-space:nowrap">Backup folder</b><span style="display:flex;gap:8px;min-width:0"><span id="khDirName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span aria-hidden="true">›</span></span></button>';
+    b.firstChild.onclick = F.change; x.before(b); draw();
+  };
+  new MutationObserver(add).observe(d.body, { childList: true }); add();
 }
 };
 /* About on the site (owner's pick, 2026-12-24, same as offline): version + What's new in the main page's settings and the
@@ -74,10 +107,12 @@ function deck(f) {
   f.addEventListener("load", go); if (f.contentDocument && f.contentDocument.readyState === "complete") go();
 }
 A.attach = w => { try {          // w = the hub's window, after it has loaded
-  const d = w.document, s = d.createElement("script"); s.textContent = "(" + A.core + ")(document," + JSON.stringify(A.notes) + ")"; d.body.appendChild(s);
+  const d = w.document, s = d.createElement("script"); s.textContent = "(" + A.core + ")(document," + JSON.stringify(A.notes) + ");\n(" + A.folder + ")(document)"; d.body.appendChild(s);
   const lay = d.getElementById("deckLayer"), seen = () => lay.querySelectorAll("iframe").forEach(f => { if (!f.dataset.ab) { f.dataset.ab = 1; deck(f); } });
   seen(); new w.MutationObserver(seen).observe(lay, { childList: true });
 } catch (e) {} };
+/* an older uploaded hub file: its "Saved" message gets the folder's name too */
+A.prep = html => html.replace('alert("Saved\\n" + folder + "/"', 'alert("Saved\\n" + root.name + "/" + folder + "/"');
 A.list = () => A.notes.map(([v, t]) => { const p = v.split(/[-.]/), n = new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   return "<h3>" + n + (p[3] ? " (" + p[3] + ")" : "") + "</h3><ul>" + t.map(x => "<li>" + x.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</li>").join("") + "</ul>"; }).join("");
 })();
