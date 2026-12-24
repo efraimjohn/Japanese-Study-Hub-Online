@@ -6,7 +6,8 @@ Site: https://efraimjohn.github.io/Japanese-Study-Hub-Online/ (live since 2026-1
 
 | Date | What | Note |
 |---|---|---|
-| 2026-12-25 | Vocabulary hub | N5, N4, N3 words + study plan, same sync rules as kanji (`app/merge.js`), card order in `app/vocab-ids.js`; import takes vocab backups; two tiles side by side from 1000px; wide layouts fitted to words; lighter syncing. `?v=12`. **Waiting: the owner uploads `vocab-hub-online.html` once** and imports his vocab backup. Kanji needs no new file |
+| 2026-12-25 | Upload: no more silent failures | Choosing the vocab file "did nothing" on the phone 4 times, then worked. Cause: Android closed the page while the file browser was open ("Unable to complete previous operation due to low memory"). The page now says so, and also when no file arrives; errors stand in their own red box with the time; no file type filter. Title "JLPT Study Hub", Log out below About (owner). `?v=13` |
+| 2026-12-25 | Vocabulary hub | N5, N4, N3 words + study plan, same sync rules as kanji (`app/merge.js`), card order in `app/vocab-ids.js`; import takes vocab backups; two tiles side by side from 1000px; wide layouts fitted to words; lighter syncing. `?v=12`. Hub file uploaded by the owner; his vocab backup still to import. Kanji needs no new file |
 | 2026-12-24 | Backup folder | Row in the kanji hub's Settings, same as offline (`src/backup-folder.js`). No new hub file needed; `?v=11` |
 | 2026-12-24 | About | Version + What's new (main page settings and hub Settings), References in each deck's settings. New `CHANGELOG.md`, `app/about.js`. No new hub file needed; `?v=10` |
 | 2026-12-23 | Wide layouts: online only | Owner tried them on the tablet and likes them, landscape most. The offline hubs stay without them (rule in PROJECT_INSTRUCTIONS.md) |

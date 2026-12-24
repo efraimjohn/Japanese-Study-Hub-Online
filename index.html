@@ -40,32 +40,33 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
 @media(min-width:1000px) and (min-height:480px){.now{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}.now .lbl{grid-column:1/-1}}
 #sheet,.sheet{max-height:90vh;overflow:auto}.ab{border:1px solid var(--bd);border-radius:6px}.ab>*{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 14px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left}.ab>*+*{border-top:1px solid var(--bd);cursor:pointer}.ab span{color:var(--mut)}
 #newsL h3{margin:0;padding-top:12px;border-top:1px solid var(--bd);font-size:15px;font-weight:800}#newsL ul{margin:4px 0 12px;padding-left:20px;font-size:15px;line-height:1.45}
+#infoBad{margin:0 0 14px;padding:12px;border:2px solid #b3261e;border-radius:6px;background:#fff}#infoBad b{display:block}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div id="deck" hidden></div>
-<main id="menu" hidden><div class="mh"><img src="app/icons/study-hub-192.png" width="36" height="36" alt=""><h1>Study Hub</h1><button class="ib" id="gear" aria-label="Settings"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+<main id="menu" hidden><div class="mh"><img src="app/icons/study-hub-192.png" width="36" height="36" alt=""><h1>JLPT Study Hub</h1><button class="ib" id="gear" aria-label="Settings"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   <button class="ln" id="mSync"></button><button class="ln" id="mInst" hidden></button><div id="hubs"></div></main>
-<div id="login" class="scr" hidden><div class="bar"><h1>Study Hub</h1></div><div class="wrap"><form class="box" id="form">
+<div id="login" class="scr" hidden><div class="bar"><h1>JLPT Study Hub</h1></div><div class="wrap"><form class="box" id="form">
   <label>Email<input id="email" type="email" autocomplete="username" required></label>
   <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
   <button class="btn" id="go">Log in</button><div class="msg" id="loginMsg" role="alert"></div></form><button class="btn alt" id="inst" hidden>Install app</button></div></div>
-<div id="info" class="scr" hidden><div class="bar"><h1>Study Hub</h1></div><div class="wrap"><div class="box"><p id="infoTxt"></p>
-  <label class="btn" id="pick" hidden>Choose the hub file<input type="file" id="file" accept=".html,text/html" hidden></label>
+<div id="info" class="scr" hidden><div class="bar"><h1>JLPT Study Hub</h1></div><div class="wrap"><div class="box"><p id="infoTxt"></p><p id="infoBad" role="alert" hidden></p>
+  <label class="btn" id="pick" hidden>Choose the hub file<input type="file" id="file" hidden></label>
   <button class="btn" id="retry" hidden>Try again</button><button class="btn alt" id="infoOut" hidden>Log out</button></div></div></div>
 <div id="shade" hidden></div>
 <div id="imp" class="sheet" role="dialog" aria-label="Import" hidden><h2 id="imT"></h2><p id="imD"></p>
   <button class="btn" id="imMix">Combine both</button><button class="btn alt" id="imRep">Replace my progress</button><button class="btn alt" id="imNo">Cancel</button></div>
 <input type="file" id="impFile" accept=".json,application/json" hidden>
 <div id="sheet" role="dialog" aria-label="Sync" hidden><h2 id="shT"></h2><p id="shD"></p>
-  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><button class="btn alt" id="shOut">Log out</button><div class="lbl" style="margin-top:18px">About</div><div class="ab"><div>Version<span id="abV"></span></div><button type="button" id="abN">What's new<span aria-hidden="true">›</span></button></div><button class="btn alt" id="shClose">Close</button></div>
+  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><div class="lbl" style="margin-top:18px">About</div><div class="ab"><div>Version<span id="abV"></span></div><button type="button" id="abN">What's new<span aria-hidden="true">›</span></button></div><button class="btn alt" id="shOut" style="margin-top:24px">Log out</button><button class="btn alt" id="shClose">Close</button></div>
 <div id="news" class="sheet" role="dialog" aria-label="What's new" hidden><h2>What's new</h2><div id="newsL"></div><button class="btn" id="newsOk">Done</button></div>
 <script src="app/config.js"></script>
-<script src="app/wide.js?v=12"></script>
-<script src="app/about.js?v=12"></script>
-<script src="app/vocab-ids.js?v=12"></script>
-<script src="app/merge.js?v=12"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
+<script src="app/wide.js?v=13"></script>
+<script src="app/about.js?v=13"></script>
+<script src="app/vocab-ids.js?v=13"></script>
+<script src="app/merge.js?v=13"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
 <script>
 /* FLOW: every change is saved in the browser first (the deck's own localStorage), then sent to the database.
    Offline = browser only; when the internet is back it syncs by itself. Each device writes only its own row. */
@@ -217,7 +218,8 @@ async function go(k, there) {
   try { html = await hubHtml(k); } catch (e) {
     if (!history.state || hubK !== k) return;
     if (e.message === "login") { ses = null; localStorage.removeItem(K.ses); show("login"); return; }
-    if (e.status === 404 || (e.status === 400 && /not.?found/i.test(e.message))) return info((e.message === "old" ? "There's a new version of the " + H.word + " hub. Choose the new " : "The " + H.word + " hub isn't in the database yet. Choose the file ") + F + " once; your other devices get it by themselves. Your progress stays.", { pick: true });
+    if (e.status === 404 || (e.status === 400 && /not.?found/i.test(e.message))) { const w = get(PICK, null), lost = w && w.k === k && Date.now() - w.at < 6e5; picked();
+      return info((e.message === "old" ? "There's a new version of the " + H.word + " hub. Choose the new " : "The " + H.word + " hub isn't in the database yet. Choose the file ") + F + " once; your other devices get it by themselves. Your progress stays.", { pick: true, bad: lost && "The phone closed this page while the file browser was open, so the file never arrived. Close your other apps and try again. " + other }); }
     return info(e.status ? "The database said: " + e.message : "Can't reach the database. Opening a hub for the first time on a device needs internet.", { retry: () => go(k, true) });
   }
   if (history.state && hubK === k && !frame) { show("deck"); openHub(html); }
@@ -261,7 +263,8 @@ $("imRep").onclick = () => doImport(true); $("imMix").onclick = () => doImport(f
 function openHub(html, inDeck) { if (frame) frame.remove(); frame = document.createElement("iframe"); frame.title = HUB[hubK].name; frame.srcdoc = ABOUT.prep(html); frame.onload = () => { const w = frame.contentWindow; w.khPickImport = pickImport; w.khImportBackup = readImport; ABOUT.attach(w); if (inDeck) { const h = history.pushState; history.pushState = () => {}; try { w.openDeck(inDeck); } finally { history.pushState = h; } } line(); setTimeout(line, 600); }; $("deck").append(frame); WIDE.attach(frame); }
 const cache = () => caches.open("n5-deck");
 
-function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("retry").onclick = o.retry || null; $("infoOut").hidden = !(o.pick || o.retry); }
+/* o.bad = what went wrong, in its own red box with the time, so a second failure looks different from the first */
+function info(t, o = {}) { show("info"); $("infoTxt").textContent = t; $("infoBad").hidden = !o.bad; if (o.bad) { const b = document.createElement("b"); b.textContent = "Didn't work · " + new Date().toLocaleTimeString("en-GB"); $("infoBad").replaceChildren(b, o.bad); } $("pick").hidden = !o.pick; $("retry").hidden = !o.retry; $("retry").onclick = o.retry || null; $("infoOut").hidden = !(o.pick || o.retry); }
 /* a hub file is kept on the device. An older version than this page needs: get the new one; not uploaded yet: ask for it; no internet: go on with the old one.
    Every version has its own name in the storage: an overwritten file can keep coming back in its old form for a while (server cache) */
 const mark = k => "study-hub-file " + k + " " + HUB[k].ver, path = k => "/" + k + "-hub-online-" + HUB[k].ver + ".html", slot = k => k === "kanji" ? "deck" : k;   // "deck": the kanji hub's name from the first version
@@ -297,17 +300,25 @@ $("form").onsubmit = async e => {
   catch (x) { $("loginMsg").textContent = x.status === 400 ? "Wrong email or password." : x.status ? x.message : navigator.onLine ? "Can't reach the database. Try again in a minute." : "You're offline. Logging in needs internet."; }
   $("go").disabled = false;
 };
-$("pick").onclick = () => { $("file").value = ""; };   // so choosing the same file again counts as a new choice
+/* choosing the hub file. The phone may close this page while the file browser is open (little memory), or hand over nothing at all:
+   PICK remembers that a choice was started, so the page can say so instead of looking as if nothing happened. */
+const PICK = "sync_pick", askFile = k => "Choose the file " + k + "-hub-online.html (about " + HUB[k].mb + " MB).", other = "You can also do this once on another device; this one then gets the hub by itself.";
+let waitPick = 0;
+const picked = () => { clearTimeout(waitPick); waitPick = 0; localStorage.removeItem(PICK); };
+$("pick").onclick = e => { if (e.target.id === "file") { put(PICK, { k: hubK, at: Date.now() }); return; } $("file").value = ""; };   // empty first, so choosing the same file again counts as a new choice
+const backHere = () => { if (!localStorage.getItem(PICK) || document.hidden || waitPick) return; waitPick = setTimeout(() => { if (!localStorage.getItem(PICK)) return; picked(); if (cur === "info") info(askFile(hubK), { pick: true, bad: "The file browser gave no file to this page. Try again; if it happens twice, open the site in Chrome instead of the installed app. " + other }); }, 4000); };
+addEventListener("focus", backHere); document.addEventListener("visibilitychange", backHere);
+$("file").oncancel = () => { picked(); info(askFile(hubK), { pick: true, bad: "No file was chosen." }); };
 $("file").onchange = async e => {
-  const k = hubK, H = HUB[k], F = k + "-hub-online.html", f = e.target.files[0], again = m => info(m, { pick: true }); if (!f) return;
+  const k = hubK, H = HUB[k], F = k + "-hub-online.html", f = e.target.files[0], again = m => info(askFile(k), { pick: true, bad: m }); picked(); if (!f) return again("The file browser gave no file to this page.");
   const what = "You chose " + f.name + " (" + (f.size / 1e6).toFixed(1) + " MB). ";
   info("Reading the file…"); let t;
   try { t = await f.text(); } catch (x) { return again(what + "The phone couldn't open it. Download it again, then choose the new download."); }
   if (!t.includes(mark(k))) { const x = (t.match(/study-hub-file (\w+) \d+/) || [])[1];
-    return again(what + (x && x !== k ? "That's the " + HUB[x].word + " hub; this place is for the " + H.word + " hub." : t.includes('id="src-n5"') ? "That's an older file or an offline hub." : "That isn't the " + H.word + " hub.") + " The right one is the newest " + F + ", about " + H.mb + " MB. If you downloaded it twice, its name may end in (1)."); }
+    return again(what + (x && x !== k ? "That's the " + HUB[x].word + " hub; this place is for the " + H.word + " hub." : t.includes('id="src-n5"') ? "That's an older file or an offline hub." : "That isn't the " + H.word + " hub.") + " The right one is the newest " + F + ". If you downloaded it twice, its name may end in (1)."); }
   info("Uploading " + (f.size / 1e6).toFixed(1) + " MB… This can take a minute. Keep this page open.");
   try { await call("/storage/v1/object/decks/" + ses.uid + path(k), { method: "POST", headers: { "Content-Type": "text/html", "x-upsert": "true" }, body: t, wait: 300000 }); }
-  catch (x) { return again("Upload failed: " + (x.status ? x.message : "the connection was lost or too slow") + ". Try again."); }
+  catch (x) { return again("Upload failed: " + (x.status ? x.message : "the connection was lost or too slow") + ". Try again. " + other); }
   try { await (await cache()).put(slot(k), new Response(t)); } catch (x) {}   // this device already has it: no download
   drop(); go(k, true);
 };

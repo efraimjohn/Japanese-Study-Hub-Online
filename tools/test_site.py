@@ -68,7 +68,11 @@ with sync_playwright() as p:
     login(ph, "wrong"); ph.wait_for_function("document.getElementById('loginMsg').textContent"); ok("wrong password: " + ph.inner_text("#loginMsg"), True)
     login(ph); ph.wait_for_selector("#menu", state="visible"); ok("menu: 4 hubs, kanji and vocab open", ph.locator(".hub").count() == 4 and ph.locator("button.hub").count() == 2)
     ph.click("[data-hub=kanji]"); ph.wait_for_selector("#pick", state="visible")
-    old = open(DECK).read().replace("study-hub-file kanji 2", ""); open("/tmp/old.html", "w").write(old); ph.set_input_files("#file", "/tmp/old.html"); ph.wait_for_timeout(500); ok("older hub file refused: " + ph.inner_text("#infoTxt")[:45], not DB["files"])
+    old = open(DECK).read().replace("study-hub-file kanji 2", ""); open("/tmp/old.html", "w").write(old); ph.set_input_files("#file", "/tmp/old.html"); ph.wait_for_timeout(500); ok("older hub file refused: " + ph.inner_text("#infoBad")[:70].replace("\n", " "), not DB["files"])
+    with ph.expect_file_chooser(): ph.click("#pick")
+    ph.reload(); ph.wait_for_selector("#infoBad", state="visible"); ok("page closed while choosing: it says so", "closed this page" in ph.inner_text("#infoBad"))
+    with ph.expect_file_chooser(): ph.click("#pick")
+    ph.evaluate("dispatchEvent(new Event('focus'))"); ph.wait_for_timeout(4500); ok("file browser gives nothing: it says so", "gave no file" in ph.inner_text("#infoBad")); ph.screenshot(path="/tmp/pick.png")
     ph.set_input_files("#file", DECK); hub(ph).locator(".tile.n5").click(); inner(ph).locator("#syncLine").wait_for(); ph.wait_for_timeout(500); ok("deck uploaded once and opened", len(DB["files"]) == 1)
     fr(ph).evaluate("()=>{for(let i=0;i<20;i++){tagState[i]='known';saveTags();logTagChange(i,'new','known','study')} for(let i=0;i<20;i++)srsReviewed[i]=srsAddDays(srsTodayStr(),-1); saveSrs()}"); ph.wait_for_timeout(5500)   # starred yesterday: the deck logs one entry per card per day
     ok("phone: " + text(ph).replace("\n", " "), "Synced" in text(ph)); ph.screenshot(path="/tmp/phone.png")
@@ -136,7 +140,7 @@ with sync_playwright() as p:
     front = lambda g: (g.evaluate("document.dispatchEvent(new Event('visibilitychange'))"), g.wait_for_timeout(3500))
     vf = lambda g, n=627: [f for f in g.frames if f.parent_frame and f.parent_frame != g.main_frame and f.evaluate("typeof DECK!=='undefined'&&DECK.length") == n][-1]
     kan = {k: v for k, v in ph.evaluate("Object.fromEntries(Object.entries(localStorage).filter(([k])=>/^n[345]kanji_(tags|srs_sched|srs_history)|^kanjihub_plan_v1/.test(k)))").items()}
-    menu(ph); ph.click("[data-hub=vocab]"); ph.wait_for_selector("#pick", state="visible"); ph.set_input_files("#file", DECK); ph.wait_for_timeout(700); ok("kanji file refused for vocab: " + ph.inner_text("#infoTxt")[45:120], "That's the kanji hub" in ph.inner_text("#infoTxt") and len(DB["files"]) == 1)
+    menu(ph); ph.click("[data-hub=vocab]"); ph.wait_for_selector("#pick", state="visible"); ph.set_input_files("#file", DECK); ph.wait_for_timeout(700); ok("kanji file refused for vocab: " + ph.inner_text("#infoBad")[70:150], "That's the kanji hub" in ph.inner_text("#infoBad") and len(DB["files"]) == 1)
     ph.set_input_files("#file", VOCAB); hub(ph).locator(".tile.n5").wait_for(); ph.wait_for_timeout(1200); ok("vocab uploaded once and opened, 3 decks + plan", len(DB["files"]) == 2 and hub(ph).locator("#hub .tile.n5, #hub .tile.n4, #hub .tile.n3").count() == 3 and hub(ph).locator("#spWrap *").count() > 0); ph.screenshot(path="/tmp/vocab.png")
     hub(ph).locator(".tile.n5").click(); inner(ph).locator("#syncLine").wait_for(); ph.wait_for_timeout(500)
     vf(ph).evaluate("()=>{for(let i=0;i<12;i++){tagState[i]='known';saveTags();logTagChange(i,'new','known','study');srsReviewed[i]=srsAddDays(srsTodayStr(),-1)} saveSrs();for(let i=0;i<4;i++){srsReschedule(i,i!=2);markReviewed(i)}}"); ph.wait_for_timeout(5500)

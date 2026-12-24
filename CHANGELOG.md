@@ -8,6 +8,11 @@ The one source for the release notes on the site (Settings > About, on the main 
 
 ## site
 
+### 2026-12-25.2
+- If choosing a hub file goes wrong, the page now says what happened
+- The main page is called JLPT Study Hub
+- Log out moved to the bottom of the settings
+
 ### 2026-12-25
 - Vocabulary is online: N5, N4 and N3 words with their own study plan, synced like the kanji
 - Import works for backups of the vocabulary hub too
