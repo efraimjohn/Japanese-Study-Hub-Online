@@ -34,3 +34,4 @@ Read this at the start of every chat. When a decision or rule changes, update th
 - The layout that adapts to the screen (tablet and PC, `app/wide.js`) exists only in this online version. The offline hubs don't have it and don't need it: the owner uses them on the phone and the tablet separately, each already fits its screen (owner's decision, 2026-12-23). Don't port it or offer to.
 - Main page title: "JLPT Study Hub"; the installed app stays "Study Hub" (owner, 2026-12-25). In the settings, Log out is the last item, right above Close.
 - Never let a step fail silently: every failure says what happened, in its own box. The phone can close the page while a file browser is open.
+- The sync line opens status + "Sync now" only. Backup, import, About and Log out are in the main page's settings (gear); each hub's own settings have export and import too (owner, 2026-12-25).

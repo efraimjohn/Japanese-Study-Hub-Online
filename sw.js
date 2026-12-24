@@ -1,6 +1,6 @@
 // Raise V with every change, and the ?v= of vocab-ids.js, merge.js, wide.js and about.js here and in index.html with it.
 // Offline shell: network first (3 s), then the saved copy. Never touches Supabase requests or the deck.
-const V = "n5-shell-13", FILES = ["./", "app/config.js", "app/vocab-ids.js?v=13", "app/merge.js?v=13", "app/wide.js?v=13", "app/about.js?v=13", "app/manifest.webmanifest", "app/icons/study-hub-192.png"];
+const V = "n5-shell-14", FILES = ["./", "app/config.js", "app/vocab-ids.js?v=14", "app/merge.js?v=14", "app/wide.js?v=14", "app/about.js?v=14", "app/manifest.webmanifest", "app/icons/study-hub-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("n5-shell-") && k !== V).map(k => caches.delete(k)))).then(() => clients.claim())));
 self.addEventListener("fetch", e => {

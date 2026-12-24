@@ -2,6 +2,13 @@
 window.ABOUT = {
 notes: [
  [
+  "2026-12-25.3",
+  [
+   "Tapping the sync line shows only the sync status and Sync now",
+   "Backup, import, About and Log out are in the main page's settings, the gear"
+  ]
+ ],
+ [
   "2026-12-25.2",
   [
    "If choosing a hub file goes wrong, the page now says what happened",

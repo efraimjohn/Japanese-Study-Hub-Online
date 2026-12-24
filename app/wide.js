@@ -133,7 +133,7 @@ function fit(d) { const k = d.querySelector("#studyScreen.exam-mode .exam-kj:not
 /* Keyboard. Review and quiz: 1-4 answer, Enter or Space = next. Card: arrows, Space shows the details.
    Grid: arrows move, Space flips, Enter or double-click opens. Esc = back. Off while typing or while a sheet is open. */
 function key(e, deck) {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || document.querySelector("#sheet:not([hidden]),#imp:not([hidden])")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || document.querySelector(".sheet:not([hidden]),#sheet:not([hidden])")) return;
   const d = deck(), w = d && d.defaultView; if (!d || /INPUT|TEXTAREA|SELECT/.test((d.activeElement || {}).tagName)) return;
   const st = d.getElementById("studyScreen"), rq = d.querySelector("#rqLayer.show"), box = rq || d.querySelector(".screen.active"), use = f => { e.preventDefault(); f(); };
   if (!box || !box.contains(d.elementFromPoint(w.innerWidth / 2, w.innerHeight * .6))) return;

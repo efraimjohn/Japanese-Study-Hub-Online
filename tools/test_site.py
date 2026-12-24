@@ -96,7 +96,9 @@ with sync_playwright() as p:
     ok("same review dates on both", ls(ph, "n5kanji_srs_sched_v1") == ls(tb, "n5kanji_srs_sched_v1"))
     DB["down"] = True; review(ph, [12]); ph.wait_for_timeout(5500); ok("database down: " + text(ph).replace("\n", " "), "Can't sync" in text(ph) and len(ls(ph, "n5kanji_tags_v1")) == 21)
     inner(ph).locator("#syncLine").click(); ph.wait_for_timeout(300); ph.screenshot(path="/tmp/sheet.png"); DB["down"] = False
-    ph.click("#shSync"); ph.wait_for_timeout(1500); ph.click("#shOut"); ph.wait_for_selector("#form", state="visible")
+    ok("sync sheet: only sync", ph.evaluate("[...document.querySelectorAll('#sheet button')].map(b=>b.id).join()") == "shSync,shClose" and not ph.is_visible("#set"))
+    ph.click("#shSync"); ph.wait_for_timeout(1500); ph.click("#shClose"); inner(ph).locator(".b-nav .b-ib").first.click(); ph.wait_for_timeout(600); hub(ph).locator("#syncLine").click(); a1 = ph.is_visible("#sheet") and not ph.is_visible("#shOut"); ph.click("#shClose"); hub(ph).locator("#toMenu").click(); ph.wait_for_selector("#menu", state="visible")
+    ph.click("#mSync"); a1 = a1 and ph.is_visible("#sheet") and not ph.is_visible("#set"); ph.click("#shade", position={"x": 20, "y": 20}); ph.click("#gear"); ok("same from the hub and the main page; the rest is in Settings", a1 and ph.is_visible("#shBack") and ph.is_visible("#shImp") and not ph.is_visible("#shSync")); ph.click("#shOut"); ph.wait_for_selector("#form", state="visible")
     left = ph.evaluate("async()=>[Object.keys(localStorage).filter(k=>/n5kanji|unified|session|state/.test(k)).length,(await caches.keys()).includes('n5-deck')]")
     ok("log out removes deck + progress from the browser", left == [0, False] and not ph.evaluate("location.hash"))
     login(ph); ready(ph, "/tmp/hub.png"); ok("log in again: everything is back", len(ls(ph, "n5kanji_tags_v1")) == 21 and len([x for x in ls(ph, "n5kanji_srs_history_v1") if x["src"] == "review"]) == 14)
@@ -190,8 +192,8 @@ with sync_playwright() as p:
         hub(ph).locator("#khSetExport").click(); ph.wait_for_timeout(600); f2.append(F.evaluate("window.msg||''").startswith("Saved\n" + n + "/"))
     ok(f"hub settings: backup folder can be changed {f2}", all(f2))
     ok(f"decks: References in the settings only {r}", all(r)); hub(ph).locator("#toMenu").click(); ph.wait_for_timeout(700)
-    ph.click("#gear"); ph.wait_for_timeout(200); ph.screenshot(path="/tmp/ab-menu.png"); a1 = V == ph.inner_text("#abV"); ph.click("#abN"); ph.wait_for_timeout(200); ph.screenshot(path="/tmp/ab-news.png"); a1 = a1 and ph.is_visible("#news") and not ph.is_visible("#sheet")
-    ph.click("#newsOk"); a1 = a1 and ph.is_visible("#sheet"); ph.click("#shClose"); ok("main page settings: About and back", a1 and not ph.is_visible("#sheet") and not ph.is_visible("#shade"))
+    ph.click("#gear"); ph.wait_for_timeout(200); ph.screenshot(path="/tmp/ab-menu.png"); a1 = V == ph.inner_text("#abV"); ph.click("#abN"); ph.wait_for_timeout(200); ph.screenshot(path="/tmp/ab-news.png"); a1 = a1 and ph.is_visible("#news") and not ph.is_visible("#set")
+    ph.click("#newsOk"); a1 = a1 and ph.is_visible("#set"); ph.click("#setClose"); ok("main page settings: About and back", a1 and not ph.is_visible("#set") and not ph.is_visible("#shade"))
     ok("no page errors " + str(errs[:3]), not errs)
 print("FAILED:" if FAIL else "ALL OK", FAIL or "")
 if "--screenshots" in sys.argv and not FAIL:

@@ -13,7 +13,7 @@
 <!-- PUBLIC SHELL. No deck content and no secret key may ever be put in this repo.
      DESIGN RULES: title bar = title only. Same look as the hub (Train ticket): navy bar, orange line, cream boxes.
      Kanji and vocab are online (each a full tile; side by side in landscape), the rest is "Coming later". Main page = menu of the four hubs (Soup picked A, 2026-12-23): font, sizes, tiles, pill and bar copied from the kanji hub's home (B, 2026-12-23; the first version was too big and heavy). Hubs without content sit in one small box, "Coming later", and can't be opened. Tablet: the two groups side by side. Each hub keeps its own look and opens at #<hub>. Sync status = one line at the top of the main page and the deck home (Soup picked A, 2026-12-23): icon + word, never colour alone
-     (green vs orange is hard for Soup). Tap = bottom sheet. No pop-ups in the middle, no tiny pills.
+     (green vs orange is hard for Soup). Tap = bottom sheet with the status and "Sync now" only; backup, import, About and Log out are in the main page's settings, the gear (Soup, 2026-12-25). No pop-ups in the middle, no tiny pills.
      Install = one line under the sync line on the menu, and a button on the login page. Only shown while the browser can install it. -->
 <style>
 :root{--navy:#1e2733;--line:#e2711d;--bg:#e8ebee;--card:#fffdf5;--bd:#cfc6a8;--mut:#5d6672}
@@ -60,13 +60,15 @@ label{display:block;font-weight:600;margin:0 0 14px}input:not([type=file]){displ
   <button class="btn" id="imMix">Combine both</button><button class="btn alt" id="imRep">Replace my progress</button><button class="btn alt" id="imNo">Cancel</button></div>
 <input type="file" id="impFile" accept=".json,application/json" hidden>
 <div id="sheet" role="dialog" aria-label="Sync" hidden><h2 id="shT"></h2><p id="shD"></p>
-  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><div class="lbl" style="margin-top:18px">About</div><div class="ab"><div>Version<span id="abV"></span></div><button type="button" id="abN">What's new<span aria-hidden="true">›</span></button></div><button class="btn alt" id="shOut" style="margin-top:24px">Log out</button><button class="btn alt" id="shClose">Close</button></div>
+  <button class="btn" id="shSync">Sync now</button><button class="btn alt" id="shClose">Close</button></div>
+<div id="set" class="sheet" role="dialog" aria-label="Settings" hidden><h2>Settings</h2><div class="lbl">Backup, all hubs</div>
+  <button class="btn alt" id="shBack">Save a backup file</button><button class="btn alt" id="shImp">Import a backup file</button><div class="lbl" style="margin-top:18px">About</div><div class="ab"><div>Version<span id="abV"></span></div><button type="button" id="abN">What's new<span aria-hidden="true">›</span></button></div><button class="btn alt" id="shOut" style="margin-top:24px">Log out</button><button class="btn alt" id="setClose">Close</button></div>
 <div id="news" class="sheet" role="dialog" aria-label="What's new" hidden><h2>What's new</h2><div id="newsL"></div><button class="btn" id="newsOk">Done</button></div>
 <script src="app/config.js"></script>
-<script src="app/wide.js?v=13"></script>
-<script src="app/about.js?v=13"></script>
-<script src="app/vocab-ids.js?v=13"></script>
-<script src="app/merge.js?v=13"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
+<script src="app/wide.js?v=14"></script>
+<script src="app/about.js?v=14"></script>
+<script src="app/vocab-ids.js?v=14"></script>
+<script src="app/merge.js?v=14"></script><!-- ?v = the number in sw.js: a new page must never run with old saved files -->
 <script>
 /* FLOW: every change is saved in the browser first (the deck's own localStorage), then sent to the database.
    Offline = browser only; when the internet is back it syncs by itself. Each device writes only its own row. */
@@ -125,7 +127,7 @@ const hubDoc = () => frame.contentDocument;
 const deckDoc = () => { const f = hubDoc().querySelector("#deckLayer iframe.show"); return f && f.contentDocument; };
 const deckOpen = () => hubDoc().getElementById("deckLayer").classList.contains("show") && frame.contentWindow.eval("openKey");   // n5, n4, n3 or nothing
 function atHome() {             // only the main page or the deck's home screen, nothing open on top of it
-  if (!$("sheet").hidden || !$("imp").hidden || !$("news").hidden) return false;
+  if (["sheet", "set", "imp", "news"].some(x => !$(x).hidden)) return false;
   if (!frame || cur !== "deck") return true;
   try { const w = innerWidth / 2, at = (d, ok) => [.35, .6, .9].every(y => ok(d.elementFromPoint(w, innerHeight * y)));
     if (!deckOpen()) { const d = hubDoc(), h = d.getElementById("hub"); return at(d, e => !e || e === d.body || e === d.documentElement || e.id === "khArt" || h.contains(e)); }
@@ -170,9 +172,9 @@ const IC = { ok: '<path d="M9 13.4l2.2 2.2 4-4.2"/>', wait: '<path d="M12 16v-5M
 function status() {
   const n = meta.cards.length, c = n + (n === 1 ? " card" : " cards"), m = Math.floor((Date.now() - meta.at) / 6e4);
   if (!navigator.onLine) return ["off", "Offline", n ? c + " saved here" : "changes are saved here", "Everything you do is saved in this browser. It syncs by itself when the internet is back."];
-  if (err) return ["err", "Can't sync", "tap to see why", (err === "login" ? "Your login has expired. Log out and log in again" + (meta.dirty ? ", but save a backup file first: this device has changes that were not sent." : ".") : err === "net" ? "Can't reach the database. If this lasts, the Supabase project may be paused: open it on supabase.com to resume it." : "The database said: " + err + ".") + " Your progress is safe in this browser."];
+  if (err) return ["err", "Can't sync", "tap to see why", (err === "login" ? "Your login has expired. On the main page, open Settings (the gear), " + (meta.dirty ? "save a backup file first (this device has changes that were not sent), then " : "") + "log out and log in again." : err === "net" ? "Can't reach the database. If this lasts, the Supabase project may be paused: open it on supabase.com to resume it." : "The database said: " + err + ".") + " Your progress is safe in this browser."];
   if (meta.dirty || busy) return ["wait", busy ? "Syncing" : "Waiting", n ? c + " to send" : "sending soon", "Changes are saved in this browser and will be sent in a few seconds."];
-  return ["ok", "Synced", m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " d ago", "This device and your account have the same progress."];
+  return ["ok", "Synced", m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " d ago", "This device and your account have the same progress. It syncs by itself; Sync now is only for when you don't want to wait."];
 }
 function line() {
   const s = status(); if (!$("sheet").hidden) { $("shT").textContent = s[0] === "err" ? s[1] : s[1] + " · " + s[2]; $("shD").textContent = s[3]; }
@@ -207,7 +209,7 @@ function menu() {
   if ($("hubs").dataset.h !== h) { $("hubs").dataset.h = h; $("hubs").innerHTML = h; }
 }
 $("hubs").onclick = e => { const b = e.target.closest("[data-hub]"); if (b) go(b.dataset.hub); };
-$("gear").onclick = $("mSync").onclick = () => sheet(true);
+$("mSync").onclick = () => sheet(true); $("gear").onclick = () => settings(true);
 /* history: menu = no state, hub = {hub}, deck = {deck} (set by the hub page), so the phone's back button walks deck → hub → menu */
 function toMenu() { if (history.state && history.state.hub) history.back(); else { history.replaceState(null, "", location.pathname); show("menu"); line(); } }
 addEventListener("popstate", () => { if (!ses || !S || leaving) return; if (!history.state) { $("imp").hidden = true; sheet(false); show("menu"); line(); } else if (cur !== "deck") go(HUB[history.state.hub] ? history.state.hub : hubK, true); });
@@ -224,10 +226,12 @@ async function go(k, there) {
   }
   if (history.state && hubK === k && !frame) { show("deck"); openHub(html); }
 }
-function sheet(on) { $("news").hidden = true; $("sheet").hidden = $("shade").hidden = !on; if (on) line(); else apply(); }
-$("shade").onclick = $("shClose").onclick = () => { $("imp").hidden = true; sheet(false); };
+/* one sheet at a time: sync (from any sync line) or settings (main page) */
+function sheet(on, id) { ["sheet", "set", "news", "imp"].forEach(x => { $(x).hidden = true; }); $("shade").hidden = !on; if (on) { $(id || "sheet").hidden = false; line(); } else apply(); }
+const settings = on => sheet(on, "set");
+$("shade").onclick = $("shClose").onclick = $("setClose").onclick = () => sheet(false);
 $("abV").textContent = ABOUT.version; $("newsL").innerHTML = ABOUT.list();   // About: src/about-site.js
-$("abN").onclick = () => { $("sheet").hidden = true; $("news").hidden = false; $("news").scrollTop = 0; }; $("newsOk").onclick = () => sheet(true);
+$("abN").onclick = () => { sheet(true, "news"); $("news").scrollTop = 0; }; $("newsOk").onclick = () => settings(true);
 $("shSync").onclick = async () => { $("shSync").disabled = true; await sync(); $("shSync").disabled = false; };
 $("shBack").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "japanese-study-hub-online", v: 1, exported: new Date().toISOString(), data: local(), state: S }, null, 1)], { type: "application/json" })); a.download = "study-hub-online-" + day() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 
