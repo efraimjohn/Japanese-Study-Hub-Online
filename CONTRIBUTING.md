@@ -25,6 +25,8 @@ Decks are edited in the offline repo, never here. Then build the private file an
 python3 src/make_hub.py path/to/kanji-hub.html ../kanji-hub-online.html
 ```
 
+Changed an N3 deck? The N3 plan in the offline repo must match: see the N3 plan rule in `docs/PROJECT_INSTRUCTIONS.md`.
+
 ## Screenshots
 
 `python3 tools/test_site.py HUB.html --screenshots` retakes the README pictures. They must not show study content.

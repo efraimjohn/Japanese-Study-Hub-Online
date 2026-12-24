@@ -15,6 +15,7 @@ Instructions for AI assistants (Claude, Grok, Codex, …) working in this repo.
 - **Never lose a review.** Change `app/merge.js` only with a test in `tools/test_merge.mjs`.
 - **Works offline**, no external libraries.
 - **Mock first** for any UI or look change, then wait for the owner's pick.
+- **N3 deck changes reach the N3 plan**, which lives in the offline repo (rule in `docs/PROJECT_INSTRUCTIONS.md`).
 - **Keep the offline repo clean.** Nothing from this project goes into `Japanese-Study-Hubs`; it is only read from.
 
 ## Map
